@@ -2898,6 +2898,49 @@ suite("glify layers follow a flyTo flight frame by frame, not just at its end", 
 });
 
 // --- recolour in place (issue #1, part 2) --------------------------------------------
+suite("lines of one weight draw as one range per pass, pixel for pixel as glify draws them", async () => {
+    await withPage(async (page, errors) => {
+        const result = await page.evaluate(() => {
+            const li = window.L.glify.linesInstances;
+            const lines = li[li.length - 1];
+            const gl = lines.gl;
+            const draw = () => {
+                let calls = 0;
+                const drawArrays = gl.drawArrays;
+                gl.drawArrays = function (...args) { calls += 1; return drawArrays.apply(this, args); };
+                lines.layer._redraw();
+                gl.drawArrays = drawArrays;
+                const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+                gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight,
+                              gl.RGBA, gl.UNSIGNED_BYTE, px);
+                return { px, calls };
+            };
+            const batched = draw();
+            const own = lines.drawOnCanvas;
+            delete lines.drawOnCanvas;          // glify's own draw, feature by feature
+            const glify = draw();
+            lines.drawOnCanvas = own;
+            let painted = 0, differ = 0;
+            for (let i = 0; i < batched.px.length; i += 4) {
+                if (batched.px[i + 3] || glify.px[i + 3]) painted += 1;
+                if (batched.px[i] !== glify.px[i] || batched.px[i + 1] !== glify.px[i + 1]
+                        || batched.px[i + 2] !== glify.px[i + 2]
+                        || batched.px[i + 3] !== glify.px[i + 3]) differ += 1;
+            }
+            return { painted, differ, batched: batched.calls, glify: glify.calls,
+                     features: lines.vertices.length };
+        });
+        assert.ok(result.painted > 1000, `the lines drew (${result.painted} px)`);
+        assert.equal(result.differ, 0, "the same pixels in the same colours");
+        // Two runs -- the routes at weight 6, (4*6+1)^2 = 625 brush passes, then
+        // the zone borders at weight 3, 13^2 = 169 -- whatever the feature count.
+        assert.equal(result.batched, 625 + 169);
+        assert.ok(result.features > 2 && result.glify > result.batched,
+            `glify alone: ${result.glify} draw calls for ${result.features} features`);
+        assert.deepEqual(errors, []);
+    }, "widget-packed.html", ".leaflet-polygons-pane canvas");
+});
+
 suite("a colours-only change recolours in place: same instances, no re-triangulation", async () => {
     await withPage(async (page, errors) => {
         const { clickAt, shotAt } = packedHelpers(page);

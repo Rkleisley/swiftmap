@@ -119,6 +119,54 @@ export function followFlights(map, getInstances) {
     };
 }
 
+// glify draws lines with a per-feature weight one feature at a time: a brush of
+// (4w+1)^2 offset passes -- 25 drawArrays at weight 1 -- for EVERY feature. 100k
+// outlined cells made 2.5M draw calls a redraw, ~1.1 s on an integrated GPU, paid
+// by every pan, zoom, flight frame and recolour. Consecutive features that share a
+// weight sit next to each other in the vertex buffer, so each run of them is drawn
+// as ONE range per pass: glify's own draw, handed the runs as if each were a
+// single feature. A bucket of one weight is 25 calls whatever its size. Within a
+// pass the features still draw in order, so where two cover the same pixels in a
+// pass -- a shared hex edge -- the later one still wins; what changes is only the
+// interleaving of passes between features whose lines merely cross.
+export function batchLineDraws(lines) {
+    const draw = lines.drawOnCanvas;
+    let runs = null;
+    lines.drawOnCanvas = function (context) {
+        const settings = this.settings;
+        const weight = settings.weight;
+        const vertices = this.vertices;
+        if (typeof weight !== "function" || !Array.isArray(vertices)) {
+            return draw.call(this, context);
+        }
+        // Per built geometry: glify replaces `vertices` when it re-renders.
+        if (!runs || runs.vertices !== vertices || runs.weight !== weight) {
+            const features = (settings.data && settings.data.features) || [];
+            const merged = [];
+            const weights = [];
+            for (let i = 0; i < vertices.length; i++) {
+                const w = weight(i, features[i]);
+                const last = merged.length - 1;
+                if (last >= 0 && weights[last] === w) {
+                    merged[last].vertexCount += vertices[i].vertexCount;
+                } else {
+                    merged.push({ vertexCount: vertices[i].vertexCount });
+                    weights.push(w);
+                }
+            }
+            runs = { vertices, weight, merged, weightOf: (i) => weights[i] };
+        }
+        this.vertices = runs.merged;
+        settings.weight = runs.weightOf;
+        try {
+            return draw.call(this, context);
+        } finally {
+            this.vertices = vertices;
+            settings.weight = weight;
+        }
+    };
+}
+
 // A vector unit's colours, as the build and the recolour both compute them: the
 // style's colour, its opacity scaled by the ::colors alpha byte when the colour
 // came from there (src/packed.js).
@@ -734,6 +782,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                         }
                     }
                 });
+                batchLineDraws(this.glLines);
                 setupGlifyProjection(this.glLines);
                 this._sensitivityOff = trackLineSensitivity(m, this.glLines);
                 this._flightOff = followFlights(m, () => [this.glLines, this.glArrows]);
