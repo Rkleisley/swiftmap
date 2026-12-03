@@ -3019,6 +3019,22 @@ suite("a colours-only change recolours in place: same instances, no re-triangula
         assert.deepEqual(await clickAt(35.975, -5.19), { id: "pz", index: 2 },
             "with clicks still answered from the current features");
 
+        // Issue #1's own call: a lone buffer op through the patch path (a host's
+        // applyPatch), no replace op and no trait write.
+        const viaPatch = await page.evaluate(async () => {
+            window.__model.emit("msg:custom", { kind: "swiftmap_patch",
+                ops: [{ op: "buffer", id: "pz::colors", buffer_index: 0 }] },
+                [new DataView(new Uint8Array(
+                    [255, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255]).buffer)]);
+            await new Promise(r => setTimeout(r, 1000));
+            const si = window.L.glify.shapesInstances;
+            const shapes = si[si.length - 1], v = shapes.vertices;
+            return { sameShapes: shapes === window.__shapes,
+                     fill: [v[2], v[3], v[4]].map(Math.round) };
+        });
+        assert.ok(viaPatch.sameShapes, "a lone buffer op recolours in place too");
+        assert.deepEqual(viaPatch.fill, [1, 1, 1], "feature 0 is white");
+
         // A change to anything but the colours still rebuilds.
         await page.evaluate(() => {
             const m = window.__model;
