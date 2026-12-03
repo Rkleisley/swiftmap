@@ -2896,3 +2896,99 @@ suite("glify layers follow a flyTo flight frame by frame, not just at its end", 
         assert.deepEqual(errors, []);
     });
 });
+
+// --- recolour in place (issue #1, part 2) --------------------------------------------
+suite("a colours-only change recolours in place: same instances, no re-triangulation", async () => {
+    await withPage(async (page, errors) => {
+        const { clickAt, shotAt } = packedHelpers(page);
+        // The fixture's line has end arrows, which take their colour from the line
+        // and so rebuild on a recolour; drop them so both buckets recolour.
+        await page.evaluate(() => {
+            const m = window.__model;
+            m.set("layers", m.get("layers").map(l =>
+                l.id === "pl" ? { ...l, arrows: undefined } : l));
+        });
+        await page.waitForTimeout(1000);
+        await page.evaluate(() => {
+            const si = window.L.glify.shapesInstances, li = window.L.glify.linesInstances;
+            window.__shapes = si[si.length - 1];
+            window.__lines = li[li.length - 1];
+        });
+        const before = await shotAt(35.975, -5.19, 12);
+        // Feature 2 to yellow, feature 1 fully transparent; both lines magenta.
+        await page.evaluate(() => {
+            const m = window.__model;
+            const u8 = (a) => new DataView(new Uint8Array(a).buffer);
+            m.set("coordinate_buffers", { ...m.get("coordinate_buffers"),
+                "pz::colors": u8([255, 0, 0, 255, 0, 255, 0, 0, 255, 255, 0, 255]),
+                "pl::colors": u8([255, 0, 255, 255, 255, 0, 255, 255]) });
+        });
+        await page.waitForTimeout(1000);
+        const after = await page.evaluate(() => {
+            const si = window.L.glify.shapesInstances, li = window.L.glify.linesInstances;
+            const shapes = si[si.length - 1], lines = li[li.length - 1];
+            const v = shapes.vertices, n = v.length / 6;
+            const alphas = [];
+            for (let i = 0; i < n; i++) alphas.push(v[i * 6 + 5]);
+            const lv = lines.allVerticesTyped;
+            return {
+                sameShapes: shapes === window.__shapes, sameLines: lines === window.__lines,
+                last: [v[(n - 1) * 6 + 2], v[(n - 1) * 6 + 3], v[(n - 1) * 6 + 4]],
+                firstAlpha: v[5], anyTransparent: alphas.some(a => a === 0),
+                firstLine: [lv[2], lv[3], lv[4]],
+            };
+        });
+        assert.ok(after.sameShapes, "the fills were recoloured, not rebuilt");
+        assert.ok(after.sameLines, "and so were the lines");
+        assert.deepEqual(after.last.map(Math.round), [1, 1, 0], "feature 2 is yellow");
+        assert.ok(Math.abs(after.firstAlpha - 0.7) < 1e-6,
+            "alpha 255 keeps fillOpacity (0.7) as it was");
+        assert.ok(after.anyTransparent, "alpha 0 makes feature 1's fill transparent");
+        assert.deepEqual(after.firstLine.map(Math.round), [1, 0, 1], "the line is magenta");
+        assert.notEqual(Buffer.compare(before, await shotAt(35.975, -5.19, 12)), 0,
+            "and the screen shows it");
+        assert.deepEqual(await clickAt(35.975, -5.19), { id: "pz", index: 2 },
+            "clicks still report the feature");
+
+        // The zones' border is uniform (#222222, no color_col_stroke): new fills
+        // leave the lines bucket's colours as they were, so it is neither
+        // re-uploaded nor redrawn -- at 100k outlined cells that redraw is the
+        // expensive one.
+        const quiet = await page.evaluate(async () => {
+            const lines = window.__lines;
+            let redraws = 0;
+            const redraw = lines.layer.redraw;
+            lines.layer.redraw = function (...args) { redraws += 1; return redraw.apply(this, args); };
+            const m = window.__model;
+            m.set("coordinate_buffers", { ...m.get("coordinate_buffers"),
+                "pz::colors": new DataView(new Uint8Array(
+                    [0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255]).buffer) });
+            await new Promise(r => setTimeout(r, 1000));
+            lines.layer.redraw = redraw;
+            const si = window.L.glify.shapesInstances;
+            const shapes = si[si.length - 1], v = shapes.vertices;
+            return { redraws, sameShapes: shapes === window.__shapes,
+                     fill: [v[2], v[3], v[4]].map(Math.round) };
+        });
+        assert.ok(quiet.sameShapes, "the fills recoloured in place again");
+        assert.deepEqual(quiet.fill, [0, 1, 1], "to cyan");
+        assert.equal(quiet.redraws, 0, "and the unchanged borders were left alone");
+        assert.deepEqual(await clickAt(35.975, -5.19), { id: "pz", index: 2 },
+            "with clicks still answered from the current features");
+
+        // A change to anything but the colours still rebuilds.
+        await page.evaluate(() => {
+            const m = window.__model;
+            const buffers = m.get("coordinate_buffers");
+            const copy = new Uint8Array(buffers.pz.byteLength);
+            copy.set(new Uint8Array(buffers.pz.buffer, buffers.pz.byteOffset, buffers.pz.byteLength));
+            m.set("coordinate_buffers", { ...buffers, pz: new DataView(copy.buffer) });
+        });
+        await page.waitForTimeout(1000);
+        assert.equal(await page.evaluate(() => {
+            const si = window.L.glify.shapesInstances;
+            return si[si.length - 1] === window.__shapes;
+        }), false, "new coordinates rebuild the fills");
+        assert.deepEqual(errors, []);
+    }, "widget-packed.html", ".leaflet-polygons-pane canvas");
+});

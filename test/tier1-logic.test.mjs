@@ -329,6 +329,15 @@ test("an unparseable colour falls back rather than throwing", () => {
     assert.deepEqual(parseColor("not-a-colour"), parseColor("#3388ff"));
 });
 
+test("parsed colours are cached, but every caller gets its own copy", () => {
+    const first = parseColor("#00ff00");
+    first.r = 0.5;
+    first.a = 0.3;
+    assert.deepEqual(parseColor("#00ff00"), { r: 0, g: 1, b: 0 },
+        "a caller writing to its colour changes no one else's");
+    assert.notEqual(parseColor("#00ff00"), parseColor("#00ff00"));
+});
+
 // --- popup content ------------------------------------------------------------------
 test("values are escaped on the way into innerHTML", () => {
     const html = formatPropertiesHTML({ note: '<img src=x onerror="alert(1)">' });

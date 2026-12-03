@@ -106,6 +106,17 @@ test("::colors fill each feature, and its stroke only with color_col_stroke", ()
     assert.deepEqual(expandPacked(line, lineBuffers).map(x => x.color), ["#ff0000", "#0000ff"]);
 });
 
+test("the ::colors alpha byte reaches each view, for the fill and a following stroke", () => {
+    const { layer, buffers } = packedPolygons({ color_col_stroke: true });
+    buffers["P::colors"] = u8([255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0]);
+    const views = expandPacked(layer, buffers);
+    assert.deepEqual(views.map(v => v.__fillAlpha), [1, 128 / 255, 0]);
+    assert.deepEqual(views.map(v => v.__strokeAlpha), [1, 128 / 255, 0]);
+    const fillOnly = packedPolygons();
+    assert.equal(expandPacked(fillOnly.layer, fillOnly.buffers)[0].__strokeAlpha, undefined,
+        "a uniform stroke keeps its own opacity");
+});
+
 test("feature_styles merge per feature; style_overrides re-key to the view", () => {
     const { layer, buffers } = packedPolygons({
         feature_styles: [null, { weight: 7, fillOpacity: 0.9 }, null],

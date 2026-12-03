@@ -225,8 +225,15 @@ def features_of(layer: Any, coordinate_buffers: Dict[str, bytes]) -> List[Dict[s
             feature.update(styles[i])
         if colors is not None:
             feature["fillColor"] = _hex(colors[i])
+            alpha = int(colors[i][3]) / 255
+            # The alpha byte scales the opacity, as the renderer applies it; the
+            # ramps write 255, which changes nothing.
+            if alpha < 1:
+                feature["fillOpacity"] = feature.get("fillOpacity", 0.2) * alpha
             if stroke_follows:
                 feature["color"] = _hex(colors[i])
+                if alpha < 1:
+                    feature["opacity"] = feature.get("opacity", 1.0) * alpha
         feature["properties"] = {k: (v[i] if isinstance(v, list) else v)
                                  for k, v in props.items()}
         if tables and i < len(tables) and tables[i]:

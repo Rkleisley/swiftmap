@@ -850,15 +850,27 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
                     ? JSON.stringify(timeState.period) : null,
                 bufLen: coordinateBuffers[l.id]?.byteLength || 0,
                 // Identity of every buffer the bucket reads for this layer:
-                // same-length replacements must rebuild too.
-                bufSerial: [l.id, `${l.id}::colors`, `${l.id}::radii`, `${l.id}::times`,
-                            `${l.id}::offsets`]
+                // same-length replacements must rebuild too. ::colors is keyed
+                // apart, below.
+                bufSerial: [l.id, `${l.id}::radii`, `${l.id}::times`, `${l.id}::offsets`]
                     .map(k => bufferSerial(coordinateBuffers[k])),
                 locLen: l.locations?.length || 0
             })));
+            // ::colors apart from everything else: a line or fill bucket whose ONLY
+            // change is its colours is recoloured in place -- vertices kept, one
+            // buffer re-uploaded -- instead of rebuilt (issue #1, part 2). Points,
+            // or anything the bucket cannot recolour, rebuild as before.
+            const colorString = visibleLayers.map(l =>
+                bufferSerial(coordinateBuffers[`${l.id}::colors`])).join(",");
 
             const state = glStates[type];
-            const stateChanged = state.ids !== idsString || state.meta !== metaString;
+            const geometrySame = state.ids === idsString && state.meta === metaString;
+            if (geometrySame && state.colors !== colorString && state.layer
+                    && typeof state.layer.recolor === "function"
+                    && state.layer.recolor(visibleLayers, coordinateBuffers)) {
+                state.colors = colorString;
+            }
+            const stateChanged = !geometrySame || state.colors !== colorString;
 
             if (stateChanged) {
                 if (state.layer) {
@@ -883,6 +895,7 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
                 }
                 state.ids = idsString;
                 state.meta = metaString;
+                state.colors = colorString;
                 // The visibility cache described the handle just retired. A rebuilt
                 // bucket is born all-visible, so the next pass must upload the
                 // vector even when it did not change -- otherwise every rebuild

@@ -89,13 +89,33 @@ function cssColorToRgb(value) {
     return { r: parts[0] / 255, g: parts[1] / 255, b: parts[2] / 255 };
 }
 
-export function parseColor(colorStr, fallbackHex = "#3388ff") {
+function parseColorUncached(colorStr, fallbackHex) {
     if (!colorStr) colorStr = fallbackHex;
     return cssColorToRgb(colorStr)
         || hexToRgb(colorStr)
         || cssColorToRgb(fallbackHex)
         || hexToRgb(fallbackHex)
         || { r: 0.2, g: 0.5, b: 1.0 };
+}
+
+// Parsed colours by string. The canvas probe costs microseconds a call, and a
+// vector bucket asks once per feature -- 100k features sharing one border colour
+// made 100k probes, ~35 ms of every build and recolour. A copy goes out, so a
+// caller that writes to its colour cannot change anyone else's.
+const parsedColors = new Map();
+
+export function parseColor(colorStr, fallbackHex = "#3388ff") {
+    if (typeof colorStr !== "string" && colorStr != null) {
+        return parseColorUncached(colorStr, fallbackHex);
+    }
+    const key = `${colorStr}|${fallbackHex}`;
+    let rgb = parsedColors.get(key);
+    if (!rgb) {
+        rgb = parseColorUncached(colorStr, fallbackHex);
+        if (parsedColors.size >= 1024) parsedColors.clear();
+        parsedColors.set(key, rgb);
+    }
+    return { r: rgb.r, g: rgb.g, b: rgb.b };
 }
 
 const URL_ATTR_BEFORE = /(?:href|src)\s*=\s*['"]?$/i;

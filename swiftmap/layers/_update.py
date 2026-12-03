@@ -510,7 +510,11 @@ def _update_packed(self, layer, data, parser, field_kwargs, rec) -> "Map":
             times_payload = np.asarray(interleaved, dtype=np.float64).tobytes()
 
     with self.batch():
-        self._set_layer_buffer(layer_id, coords_b)
+        # Coordinates go out only when they moved. New values on the same cells --
+        # a reclassification, a fresh count -- then reach the client as a colours-
+        # only change, which it recolours in place instead of re-triangulating
+        # every polygon (src/layers.js recolorBucket).
+        _set_or_remove_buffer(self, layer_id, coords_b)
         _set_or_remove_buffer(self, f"{layer_id}::offsets", offsets_b)
         _set_or_remove_buffer(self, f"{layer_id}::colors",
                               np.ascontiguousarray(colors_u8).tobytes()

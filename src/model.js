@@ -2339,7 +2339,10 @@ export function createMapModel(options = {}) {
             }
         }
 
-        buffersSet(layer.id, coords);
+        // Coordinates only when they moved: new values on the same cells reach
+        // the renderer as a colours-only change, recoloured in place (Python's
+        // _update_packed, op for op).
+        setOrRemoveBuffer(layer.id, coords);
         setOrRemoveBuffer(`${layer.id}::offsets`, offsets);
         setOrRemoveBuffer(`${layer.id}::colors`, colors);
         if (layer.time) setOrRemoveBuffer(`${layer.id}::times`, timesPayload);

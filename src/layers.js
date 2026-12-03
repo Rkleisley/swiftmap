@@ -119,6 +119,90 @@ export function followFlights(map, getInstances) {
     };
 }
 
+// A vector unit's colours, as the build and the recolour both compute them: the
+// style's colour, its opacity scaled by the ::colors alpha byte when the colour
+// came from there (src/packed.js).
+function strokeOf(unit) {
+    const style = styleFor(unit, 0);
+    // The feature's own ::colors colour arrives as floats (src/packed.js); an
+    // override or highlight that changed the colour takes the parsing road.
+    const own = unit.__rgb && unit.__strokeAlpha !== undefined && style.color === unit.color;
+    const rgb = own ? unit.__rgb : parseColor(style.color, "#3388ff");
+    return { r: rgb.r, g: rgb.g, b: rgb.b,
+             a: (style.opacity || 1.0) * (unit.__strokeAlpha ?? 1) };
+}
+
+function fillOf(unit) {
+    const style = styleFor(unit, 0);
+    // Leaflet's own semantics: the fill is fillColor, defaulting to the stroke
+    // color when unset. It used to always fill with `color`, which made "red
+    // outline, pale blue fill" -- the most basic polygon styling ask -- impossible;
+    // the outline itself is drawn by the lines bucket.
+    const color = style.fillColor || style.fill_color || style.color;
+    const rgb = unit.__rgb && color === unit.fillColor ? unit.__rgb : parseColor(color, "#3388ff");
+    return { r: rgb.r, g: rgb.g, b: rgb.b,
+             a: (style.fillOpacity || 0.2) * (unit.__fillAlpha ?? 1) };
+}
+
+// Recolour a built line or fill bucket IN PLACE (issue #1, part 2). A new ::colors
+// buffer used to rebuild the whole bucket -- every polygon re-triangulated and
+// re-uploaded though no vertex moved: ~1.5 s per recolour at 100k hexes. When the
+// units and their vertex counts are the same as at build, each GL vertex's colour
+// (floats 2..5 of 6) is rewritten and the one vertex buffer re-uploaded: no
+// earcut, no hit-test index, the time and decoration attributes untouched. The
+// features keep their units and colours current too -- a click's popup reads the
+// unit, and glify re-renders from them should it ever re-render. A bucket whose
+// colours come out the same -- a polygon's uniform border while its fills change
+// -- only takes the new units: no upload, no redraw. Returns false when the
+// layout differs, and the caller rebuilds.
+function recolorBucket(glInstance, vertsKey, units, nextUnits, vertexCounts, unitFeatures,
+                       features, colorOf) {
+    let verts = glInstance && glInstance[vertsKey];
+    if (!verts || nextUnits.length !== units.length) return false;
+    let total = 0;
+    for (const n of vertexCounts) total += n;
+    if (total * 6 !== verts.length) return false;
+    const colors = nextUnits.map(colorOf);
+    let changed = false;
+    for (let k = 0; k < colors.length && !changed; k++) {
+        const [from, to] = unitFeatures[k];
+        if (from === to) continue;
+        const was = features[from].properties.colorRGB;
+        const c = colors[k];
+        changed = was.r !== c.r || was.g !== c.g || was.b !== c.b || was.a !== c.a;
+    }
+    unitFeatures.forEach(([from, to], k) => {
+        for (let f = from; f < to; f++) {
+            features[f].properties.layer = nextUnits[k];
+            features[f].properties.colorRGB = colors[k];
+        }
+    });
+    if (!changed) return true;
+    // glify keeps a fill's vertices as a plain array; the first recolour swaps in
+    // a Float32Array (glify reads only its length and contents), so later ones
+    // write straight into what is uploaded.
+    if (!(verts instanceof Float32Array)) {
+        verts = new Float32Array(verts);
+        glInstance[vertsKey] = verts;
+    }
+    let at = 0;
+    vertexCounts.forEach((n, k) => {
+        const c = colors[k];
+        for (let v = at; v < at + n; v++) {
+            verts[v * 6 + 2] = c.r;
+            verts[v * 6 + 3] = c.g;
+            verts[v * 6 + 4] = c.b;
+            verts[v * 6 + 5] = c.a;
+        }
+        at += n;
+    });
+    const gl = glInstance.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, glInstance.getBuffer("vertex"));
+    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+    glInstance.layer.redraw();
+    return true;
+}
+
 export function registerClickMatch(map, priority, action) {
     if (!map._clickMatches) {
         map._clickMatches = [];
@@ -489,9 +573,11 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
     if (type === "polyline") {
         const features = [];
         const vertexCounts = [];
+        const unitFeatures = [];    // per unit, its [first, end) features
         for (const layer of units) {
             const style = styleFor(layer, 0);
-            const rgb = parseColor(style.color, "#3388ff");
+            const stroke = strokeOf(layer);
+            const first = features.length;
 
             // Area outlines: a polygon or circle in this bucket contributes each of its
             // rings as one LineString, drawn with the area's stroke options -- color,
@@ -516,7 +602,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                                     // for hovers): popups well outside the shape and
                                     // inside holes, hover disagreeing with click.
                                     isBorder: true,
-                                    colorRGB: { r: rgb.r, g: rgb.g, b: rgb.b, a: style.opacity || 1.0 },
+                                    colorRGB: stroke,
                                     weight: style.weight || 3
                                 }
                             });
@@ -524,6 +610,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     }
                 }
                 vertexCounts.push(count);   // 0 keeps the slot aligned when strokeless
+                unitFeatures.push([first, features.length]);
                 continue;
             }
 
@@ -544,12 +631,13 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     },
                     properties: {
                         layer: layer,
-                        colorRGB: { r: rgb.r, g: rgb.g, b: rgb.b, a: style.opacity || 1.0 },
+                        colorRGB: stroke,
                         weight: style.weight || 3
                     }
                 });
             }
             vertexCounts.push(count);
+            unitFeatures.push([first, features.length]);
         }
 
         if (features.length === 0) return null;
@@ -734,16 +822,30 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
         const instance = new glLayer();
         instance.addTo(map);
         instance.layerType = type;
+        // Colours-only changes recolour in place (recolorBucket). Arrow glyphs
+        // take their colour from the line, so a bucket with arrows rebuilds.
+        const builtWithArrows = units.some(l => l.arrows);
+        instance.recolor = (nextLayers, nextBuffers) => {
+            if (builtWithArrows || !instance.glLines) return false;
+            let next = drawUnits(nextLayers, nextBuffers).units;
+            if (timeState && !vectorTime) {
+                next = next.filter(l => layerInWindow(l, nextBuffers, timeState));
+            }
+            return recolorBucket(instance.glLines, "allVerticesTyped", units,
+                                 next, vertexCounts, unitFeatures, features, strokeOf);
+        };
         return instance;
     }
 
     if (type === "polygon") {
         const features = [];
         const vertexCounts = [];
+        const unitFeatures = [];    // per unit, its [first, end) features
         for (const layer of units) {
             const parts = areaParts(layer, coordinateBuffers);
             if (parts.length === 0) {
                 vertexCounts.push(0);   // no feature, but the slot must stay aligned
+                unitFeatures.push([features.length, features.length]);
                 continue;
             }
             // Any triangulation of a polygon with D distinct vertices and h holes has
@@ -758,12 +860,8 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
             }
             vertexCounts.push(3 * triangles);
 
-            const style = styleFor(layer, 0);
-            // Leaflet's own semantics: the fill is fillColor, defaulting to the stroke
-            // color when unset. It used to always fill with `color`, which made
-            // "red outline, pale blue fill" -- the most basic polygon styling ask --
-            // impossible; the outline itself is drawn by the lines bucket.
-            const rgb = parseColor(style.fillColor || style.fill_color || style.color, "#3388ff");
+            const fill = fillOf(layer);
+            const first = features.length;
             // One Feature PER PART, never a MultiPolygon: glify's shapes only
             // explodes MultiPolygon when handed a bare Feature or geometry -- in a
             // FeatureCollection the coordinates reach earcut.flatten unexploded,
@@ -777,10 +875,11 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     geometry: { type: "Polygon", coordinates: rings },
                     properties: {
                         layer: layer,
-                        colorRGB: { r: rgb.r, g: rgb.g, b: rgb.b, a: style.fillOpacity || 0.2 }
+                        colorRGB: fill
                     }
                 });
             }
+            unitFeatures.push([first, features.length]);
         }
 
         if (features.length === 0) return null;
@@ -872,6 +971,15 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
         const instance = new glLayer();
         instance.addTo(map);
         instance.layerType = type;
+        instance.recolor = (nextLayers, nextBuffers) => {
+            if (!instance.glShapes) return false;
+            let next = drawUnits(nextLayers, nextBuffers).units;
+            if (timeState && !vectorTime) {
+                next = next.filter(l => layerInWindow(l, nextBuffers, timeState));
+            }
+            return recolorBucket(instance.glShapes, "vertices", units, next,
+                                 vertexCounts, unitFeatures, features, fillOf);
+        };
         return instance;
     }
 

@@ -104,10 +104,21 @@ export function expandPacked(layer, buffers) {
             const c = `#${hex2(useColors[i * 4])}${hex2(useColors[i * 4 + 1])}`
                 + hex2(useColors[i * 4 + 2]);
             view.fillColor = c;
+            // The same colour as floats, for the renderer: parsing 100k hex strings
+            // straight back was ~65 ms of every recolour (layers.js fillOf/strokeOf).
+            view.__rgb = { r: useColors[i * 4] / 255, g: useColors[i * 4 + 1] / 255,
+                           b: useColors[i * 4 + 2] / 255 };
+            // The alpha byte scales the fill's opacity -- fillOpacity x alpha, so
+            // the ramps' 255 changes nothing -- as it already does for points:
+            // per-feature opacity without a layer per opacity class.
+            view.__fillAlpha = useColors[i * 4 + 3] / 255;
             // A line has no fill: its colour IS the stroke. A polygon's stroke
             // follows only when color_col_stroke says so (an explicit color= keeps
-            // a uniform border over ramped fills).
-            if (layer.type === "polyline" || layer.color_col_stroke) view.color = c;
+            // a uniform border over ramped fills), its alpha with it.
+            if (layer.type === "polyline" || layer.color_col_stroke) {
+                view.color = c;
+                view.__strokeAlpha = view.__fillAlpha;
+            }
         }
         const row = {};
         for (const k of propKeys) {

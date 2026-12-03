@@ -316,6 +316,38 @@ def test_a_literal_name_polygon_set_updates_in_place():
     assert layer["color_col_stroke"] is True
 
 
+def test_new_values_on_the_same_cells_send_colours_not_coordinates():
+    # The client recolours in place when only ::colors changed; re-sending the
+    # same coordinates would have made it re-triangulate every polygon.
+    h3 = pytest.importorskip("h3")
+    cells = sorted(h3.grid_disk(h3.latlng_to_cell(36.13, -5.44, 8), 1))
+    m = quiet_map(center=[36.0, -5.3], zoom=9)
+    m.add_polygon(pd.DataFrame({"cell": cells, "score": range(7)}), geohash_col="cell",
+                  name="Cells", color_col="score")
+    m.comm = Comm()
+    m.comm.msgs.clear()
+    m.update_layer("Cells", data=pd.DataFrame({"cell": cells, "score": range(7)[::-1]}))
+    ids = sorted((o["op"], o["id"]) for o in ops_of(m.comm))
+    lid = m.find_layers("Cells")[0]["id"]
+    assert ids == [("buffer", f"{lid}::colors"), ("replace", lid)], ids
+
+
+def test_features_of_scales_opacity_by_the_alpha_byte():
+    from swiftmap.layers._packed import features_of
+    m = quiet_map()
+    m.add_polygon(pd.DataFrame({"wkt": ["POLYGON ((0 0, 1 0, 1 1, 0 0))",
+                                        "POLYGON ((5 5, 6 5, 6 6, 5 5))"],
+                                "v": [1, 2]}), name="Z", color_col="v", fill_opacity=0.5)
+    layer = m.find_layers("Z")[0]
+    raw = bytearray(m.coordinate_buffers[f"{layer.id}::colors"])
+    raw[7] = 51                                     # feature 1's alpha: 20%
+    m.coordinate_buffers[f"{layer.id}::colors"] = bytes(raw)
+    f = features_of(layer, m.coordinate_buffers)
+    assert f[0]["fillOpacity"] == 0.5, "alpha 255 changes nothing"
+    assert f[1]["fillOpacity"] == pytest.approx(0.1)
+    assert f[1]["opacity"] == pytest.approx(0.2), "the stroke follows the ramp, alpha too"
+
+
 def test_a_column_named_set_still_declines():
     m = quiet_map()
     df = pd.DataFrame({"zone": ["A", "B"],
