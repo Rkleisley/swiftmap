@@ -2833,3 +2833,66 @@ suite("a panel in a corner clears the Leaflet controls stacked there", async () 
         assert.deepEqual(errors, []);
     });
 });
+
+// --- following a flight (issue #1) ---------------------------------------------------
+// glify's canvas overlay repositions on `zoomanim` and redraws on `moveend`. A
+// flyTo / flyToBounds flight fires a `zoom` per frame and no `zoomanim`, so every
+// glify-drawn layer stayed frozen in the starting view and snapped into place at
+// the end. Each instance's redraws are recorded during a flight: mid-flight ones
+// must happen, at the in-between zooms, with the canvas re-placed for that frame.
+async function flightRedraws(page) {
+    return page.evaluate(async () => {
+        const glify = window.L.glify;
+        const instances = [
+            ...glify.shapesInstances.map(i => ["shapes", i]),
+            ...glify.linesInstances.map(i => ["lines", i]),
+            ...glify.pointsInstances.map(i => ["points", i]),
+        ].filter(([, i]) => i.layer && i.layer._map);
+        const map = instances[0][1].map;
+        const log = {};
+        for (const [kind, inst] of instances) {
+            const overlay = inst.layer;
+            const original = overlay._redraw.bind(overlay);
+            overlay._redraw = () => {
+                const at = window.L.DomUtil.getPosition(overlay.canvas);
+                const want = map.containerPointToLayerPoint([0, 0]);
+                (log[kind] = log[kind] || []).push({
+                    zoom: map.getZoom(),
+                    aligned: Math.abs(at.x - want.x) < 1 && Math.abs(at.y - want.y) < 1,
+                });
+                return original();
+            };
+        }
+        const start = map.getZoom();
+        await new Promise(resolve => {
+            map.once("moveend", resolve);
+            map.flyTo(map.getCenter(), start + 3, { duration: 1 });
+        });
+        const end = map.getZoom();
+        const out = {};
+        for (const [kind, entries] of Object.entries(log)) {
+            const mid = entries.filter(e => e.zoom !== start && e.zoom !== end);
+            out[kind] = { mid: mid.length, aligned: mid.every(e => e.aligned) };
+        }
+        for (const [kind] of instances) out[kind] = out[kind] || { mid: 0, aligned: true };
+        return out;
+    });
+}
+
+suite("glify layers follow a flyTo flight frame by frame, not just at its end", async () => {
+    await withPage(async (page, errors) => {
+        const flight = await flightRedraws(page);
+        for (const kind of ["shapes", "lines"]) {
+            assert.ok(flight[kind].mid >= 5,
+                `${kind} redrew ${flight[kind].mid} times during the flight`);
+            assert.ok(flight[kind].aligned, `${kind}: re-placed for every mid-flight frame`);
+        }
+        assert.deepEqual(errors, []);
+    }, "widget-packed.html", ".leaflet-polygons-pane canvas");
+    await withPage(async (page, errors) => {
+        const flight = await flightRedraws(page);
+        assert.ok(flight.points.mid >= 5, `points redrew ${flight.points.mid} times`);
+        assert.ok(flight.points.aligned);
+        assert.deepEqual(errors, []);
+    });
+});

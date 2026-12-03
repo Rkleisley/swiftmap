@@ -88,6 +88,37 @@ export function setupGlifyProjection(glInstance) {
     }
 }
 
+// glify's canvas overlay repositions on `zoomanim` and redraws on `moveend` only.
+// A flyTo / flyToBounds flight fires a `zoom` per frame and no `zoomanim`, so every
+// glify-drawn layer stayed frozen in the starting view for the whole flight and
+// snapped into place at its end while the basemap flew (issue #1). Pinch zoom took
+// the same road. While the zoom moves OUTSIDE Leaflet's own zoom animation --
+// which glify follows by CSS transform, and a redraw mid-transform would fight --
+// each instance is re-placed and redrawn once per animation frame: glify's _reset
+// moves the canvas to the map's current origin and redraws, which rebuilds the
+// view matrix, never the vertex buffers. A plain pan needs none of it: the canvas
+// rides the map pane. Returns the unsubscribe for onRemove.
+export function followFlights(map, getInstances) {
+    let frame = null;
+    const step = () => {
+        frame = null;
+        for (const instance of getInstances()) {
+            const overlay = instance && instance.layer;
+            if (overlay && overlay._map && overlay.canvas) overlay._reset();
+        }
+    };
+    const onZoom = () => {
+        if (map._animatingZoom || frame !== null) return;
+        frame = L.Util.requestAnimFrame(step);
+    };
+    map.on("zoom", onZoom);
+    return () => {
+        map.off("zoom", onZoom);
+        if (frame !== null) L.Util.cancelAnimFrame(frame);
+        frame = null;
+    };
+}
+
 export function registerClickMatch(map, priority, action) {
     if (!map._clickMatches) {
         map._clickMatches = [];
@@ -617,6 +648,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                 });
                 setupGlifyProjection(this.glLines);
                 this._sensitivityOff = trackLineSensitivity(m, this.glLines);
+                this._flightOff = followFlights(m, () => [this.glLines, this.glArrows]);
 
                 // Decoration wiring runs BEFORE the time attach: its
                 // always-visible defaults are exactly what the time wiring
@@ -687,6 +719,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                 if (this._mapMouseMoveHandler) {
                     m.off("mousemove", this._mapMouseMoveHandler);
                 }
+                if (this._flightOff) this._flightOff();
                 if (this._sensitivityOff) this._sensitivityOff();
                 if (this._decoOff) this._decoOff();
                 if (this.glArrows) this.glArrows.remove();
@@ -818,6 +851,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     }
                 });
                 setupGlifyProjection(this.glShapes);
+                this._flightOff = followFlights(m, () => [this.glShapes]);
                 if (vectorTime) {
                     this._swiftmapTime = attachTimeToVectorInstance(this.glShapes, vectorMeta, vertexCounts);
                 }
@@ -826,6 +860,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                 if (this._mapMouseMoveHandler) {
                     m.off("mousemove", this._mapMouseMoveHandler);
                 }
+                if (this._flightOff) this._flightOff();
                 if (this.glShapes) this.glShapes.remove();
                 if (this._sharedTooltip) {
                     this._sharedTooltip.remove();
@@ -1037,6 +1072,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
             }
             this.glPoints = L.glify.points(glifyOptions);
             setupGlifyProjection(this.glPoints);
+            this._flightOff = followFlights(m, () => [this.glPoints]);
             if (gpuTime) {
                 // Null on failure, which also flips the global flag: the next sync's
                 // rebuild key changes with it and the CPU path takes over.
@@ -1047,6 +1083,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
             if (this._mapMouseMoveHandler) {
                 m.off("mousemove", this._mapMouseMoveHandler);
             }
+            if (this._flightOff) this._flightOff();
             if (this.glPoints) this.glPoints.remove();
             if (this._sharedTooltip) {
                 this._sharedTooltip.remove();

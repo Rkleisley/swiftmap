@@ -11,7 +11,7 @@
 // never per frame: panning moves badges through Leaflet's own pane transform.
 import { L } from "./libs.js";
 import { mercatorX, mercatorY } from "./heat.js";
-import { getIndexedProperties, pointStyler, setupGlifyProjection } from "./layers.js";
+import { getIndexedProperties, pointStyler, setupGlifyProjection, followFlights } from "./layers.js";
 import { pinShader } from "./shaders.js";
 import { bindPopup } from "./utils.js";
 import { featureMask } from "./packed.js";
@@ -153,11 +153,14 @@ export function createClusterLayer(layer, latlonView, coordinateBuffers, onFeatu
             this._map = map;
             this._badges = L.layerGroup().addTo(map);
             map.on("zoomend moveend", this._recluster, this);
+            // The singles follow a flight like every glify layer (layers.js).
+            this._flightOff = followFlights(map, () => [this.glSingles]);
             this._recluster();
             return this;
         },
         onRemove(map) {
             map.off("zoomend moveend", this._recluster, this);
+            if (this._flightOff) this._flightOff();
             if (this._badges) this._badges.remove();
             this._badges = null;
             if (this.glSingles) {
