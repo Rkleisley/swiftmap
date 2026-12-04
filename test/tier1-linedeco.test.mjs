@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { buildLineDistances, buildArrowPoints, arrowTimeAttrs, dashTriple,
-         combineTimeHandles, arrowMode,
+         combineTimeHandles, arrowMode, arrowColor,
          DEFAULT_ARROW_SPACING_PX } from "../src/linedeco.js";
 import { mercatorX, mercatorY } from "../src/heat.js";
 
@@ -145,4 +145,21 @@ test("a combined handle fans window and visibility pushes to both instances", ()
         [["line", "win"], ["arrow", "win"], ["line", "vis"], ["arrow", "vis"]]);
     assert.deepEqual(combined.layerIds, ["line"]);
     assert.equal(combineTimeHandles(handle("only"), null).layerIds[0], "only");
+});
+
+test("arrows take their line's colour, or the layer's arrow_color", () => {
+    assert.deepEqual(arrowColor({ r: 0.8, g: 0.1, b: 0.2, a: 0.5 }),
+        { r: 0.8, g: 0.1, b: 0.2, a: 0.5 }, "by default the line's own colour and opacity");
+    assert.deepEqual(arrowColor({ r: 0.8, g: 0.1, b: 0.2, a: 0.5 }, { r: 1, g: 1, b: 1 }),
+        { r: 1, g: 1, b: 1, a: 0.5 }, "an arrow_color keeps the line's opacity");
+
+    const red = (layer) => ({ geometry: { coordinates: EAST },
+        properties: { layer, weight: 3, colorRGB: { r: 1, g: 0, b: 0, a: 1 } } });
+    const plain = buildArrowPoints([red({ arrows: "end" })]);
+    assert.deepEqual(plain.colors[0], { r: 1, g: 0, b: 0, a: 1 });
+    const own = buildArrowPoints([red({ arrows: "end", arrow_color: "#00ff00" })]);
+    assert.deepEqual(own.colors[0], { r: 0, g: 1, b: 0, a: 1 });
+    const junk = buildArrowPoints([red({ arrows: "end", arrow_color: "not-a-colour" })]);
+    assert.deepEqual(junk.colors[0], { r: 1, g: 0, b: 0, a: 1 },
+        "a colour nothing can parse leaves the arrows the line's colour");
 });

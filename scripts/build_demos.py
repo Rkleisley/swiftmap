@@ -260,7 +260,8 @@ m.configure_legend(show=True, title="Tracks")
         slug="arrows", title="Which way it went", api="arrows=",
         blurb="Chevrons spaced in <em>screen pixels</em>, so the count you see holds "
               "at every zoom instead of crowding or vanishing, and the end cap always "
-              "shows. <code>arrows=\"end\"</code> for caps only, "
+              "shows. They take the line's colour, or <code>arrow_color=</code>; "
+              "<code>arrows=\"end\"</code> for caps only, "
               "<code>dash=\"8 4\"</code> to pattern the stroke.",
         nb="02_data_sources.ipynb",
         code='''m = Map()

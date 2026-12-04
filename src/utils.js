@@ -98,6 +98,16 @@ function parseColorUncached(colorStr, fallbackHex) {
         || { r: 0.2, g: 0.5, b: 1.0 };
 }
 
+// A colour the browser (or, without a DOM, the hex reader) accepts, or null:
+// for an option whose bad value should fall back to something other than a
+// fixed default -- arrow_color falls back to the line's own colour.
+export function tryParseColor(colorStr) {
+    if (typeof colorStr !== "string" || !colorStr.trim()) return null;
+    return cssColorToRgb(colorStr)
+        || (/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colorStr.trim())
+            ? hexToRgb(colorStr.trim()) : null);
+}
+
 // Parsed colours by string. The canvas probe costs microseconds a call, and a
 // vector bucket asks once per feature -- 100k features sharing one border colour
 // made 100k probes, ~35 ms of every build and recolour. A copy goes out, so a

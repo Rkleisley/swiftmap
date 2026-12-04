@@ -87,6 +87,15 @@ const SCENARIOS = {
         return m;
     },
 
+    line_arrow_color: () => {
+        const m = createMapModel();
+        const track = [[36.00, -5.30], [36.05, -5.25], [36.10, -5.20]];
+        m.addLine(track, { name: "Own", arrows: true, color: "#d62728" });
+        m.addLine(track, { name: "White", arrows: "end", color: "#d62728",
+                           arrowColor: "white" });
+        return m;
+    },
+
     heatmap_time: () => {
         const m = createMapModel();
         m.addHeatmap(

@@ -784,6 +784,15 @@ def scenario_line_arrow_modes():
     return m
 
 
+def scenario_line_arrow_color():
+    """Arrows in the line's colour by default; arrow_color sets one for the layer."""
+    m = Map(show_logo=False)
+    track = [[36.00, -5.30], [36.05, -5.25], [36.10, -5.20]]
+    m.add_line(track, name="Own", arrows=True, color="#d62728")
+    m.add_line(track, name="White", arrows="end", color="#d62728", arrow_color="white")
+    return m
+
+
 SCENARIOS = [
     scenario_empty_map,
     scenario_points_defaults,
@@ -852,6 +861,7 @@ SCENARIOS = [
     scenario_polygon_packed_with_hole,
     scenario_line_arrows_dash,
     scenario_line_arrow_modes,
+    scenario_line_arrow_color,
     scenario_clustered_points,
 ]
 

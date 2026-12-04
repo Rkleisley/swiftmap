@@ -858,10 +858,12 @@ export function createMapModel(options = {}) {
 
     // Python's arrow normalisation, verbatim: `arrows` is a placement
     // vocabulary (true = spaced, "end", "segments"), `arrow_spacing` a screen
-    // pixel count or a ground distance with a unit suffix. Golden-pinned.
+    // pixel count or a ground distance with a unit suffix, `arrow_color` one
+    // colour for every arrow (unset, each takes its line's). Golden-pinned.
     function normalizeArrows(options) {
         const a = opt(options, "arrows", "arrows");
         const spacingOpt = opt(options, "arrowSpacing", "arrow_spacing");
+        const colorOpt = opt(options, "arrowColor", "arrow_color");
         let mode = null;
         if (a) {
             if (a === true || a === "spacing") mode = "spacing";
@@ -901,10 +903,24 @@ export function createMapModel(options = {}) {
                 }
             }
         }
+        let color = null;
+        if (colorOpt != null) {
+            if (!mode) {
+                console.warn("swiftmap: addLine: arrow_color applies only with "
+                    + "arrows. Ignored.");
+            } else if (typeof colorOpt !== "string" || !colorOpt.trim()) {
+                console.warn(`swiftmap: addLine: arrow_color must be a colour `
+                    + `string ('#ffffff', 'white') -- got ${JSON.stringify(colorOpt)}. `
+                    + `The arrows take the line colour.`);
+            } else {
+                color = colorOpt.trim();
+            }
+        }
         return {
             ...(mode ? { arrows: mode } : {}),
             ...(px ? { arrow_spacing_px: px } : {}),
             ...(meters ? { arrow_spacing_m: meters } : {}),
+            ...(color ? { arrow_color: color } : {}),
         };
     }
 

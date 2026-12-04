@@ -29,6 +29,7 @@
 // fades and toggles exactly as its line does.
 import { ALWAYS, LAYER_SLOTS } from "./gputime.js";
 import { mercatorX, mercatorY } from "./heat.js";
+import { tryParseColor } from "./utils.js";
 
 export const MIN_ARROW_SEGMENT_PX = 48;
 export const DEFAULT_ARROW_SPACING_PX = 120;
@@ -249,15 +250,13 @@ function segmentGate(layer, coords) {
     return [GATE_SPACING_PX, px > 0 ? px : DEFAULT_ARROW_SPACING_PX];
 }
 
-// The chevron rides ON the stroke, so its own color is the line color's
-// contrast: near-white on a dark line, near-black on a light one. Perceived
-// luminance (Rec. 601), computed per feature -- color_col lines get a
-// per-feature answer for free.
-export function arrowColor(colorRGB) {
+// The chevron takes its line's colour -- per feature, so color_col lines get
+// per-feature arrows for free -- unless the layer names an arrow_color (`own`,
+// already parsed). Either way it keeps the line's opacity. It used to be the
+// line colour's contrast, near-white or near-black, which nothing could change.
+export function arrowColor(colorRGB, own = null) {
     const { r = 0, g = 0, b = 0, a = 1 } = colorRGB || {};
-    const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-    const v = luminance > 0.6 ? 0.08 : 1.0;
-    return { r: v, g: v, b: v, a };
+    return own ? { r: own.r, g: own.g, b: own.b, a } : { r, g, b, a };
 }
 
 // One arrow per segment of every arrow-flagged feature (unless the mode is
@@ -282,6 +281,15 @@ export function buildArrowPoints(features) {
     const segIndexInLayer = [];
     let currentLayer = null;
     let segInLayer = 0;
+    // arrow_color parsed once per string: a packed layer's features are views
+    // that each carry it, and the browser's parser is a canvas probe. An
+    // unparseable one leaves the arrows the line's colour.
+    const ownColors = new Map();
+    const ownColorOf = (value) => {
+        if (value == null) return null;
+        if (!ownColors.has(value)) ownColors.set(value, tryParseColor(value));
+        return ownColors.get(value);
+    };
     for (const f of features) {
         const layer = f.properties.layer;
         if (layer !== currentLayer) {
@@ -298,7 +306,7 @@ export function buildArrowPoints(features) {
         // The sprite must CLEAR the stroke: glify draws a weight-w line about
         // (4w + 1) pixels wide, and a chevron narrower than that drowns in it.
         const size = Math.min(40, 16 + 3 * (f.properties.weight || 3));
-        const color = arrowColor(f.properties.colorRGB);
+        const color = arrowColor(f.properties.colorRGB, ownColorOf(layer.arrow_color));
         const gate = mode === "end" ? null : segmentGate(layer, coords);
         let running = 0;
         let lastAngle = null;

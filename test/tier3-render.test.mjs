@@ -1837,6 +1837,42 @@ suite("arrows and dashes draw, and draw differently from a solid line", async ()
     });
 });
 
+suite("arrows take the line's colour; arrow_color recolours them, live", async () => {
+    await withPage(async (page, errors) => {
+        const result = await page.evaluate(async () => {
+            const m = await import("/dist/anywidget.js");
+            const el = document.createElement("div");
+            el.style.cssText = "width:400px;height:300px";
+            document.body.appendChild(el);
+            const coords = new Float64Array([36.00, -5.32, 36.02, -5.28, 36.00, -5.24]);
+            const layer = { id: "t", type: "polyline", name: "Track", layer_group: "L",
+                            visible: true, color: "#ff0000", weight: 4, opacity: 0.5,
+                            arrows: "end" };
+            const host = m.createHostStub({
+                layers: [layer], group_configs: {},
+                coordinate_buffers: { t: new DataView(coords.buffer) },
+                center: [36.01, -5.28], zoom: 12, crs: "EPSG:3857",
+                auto_sync: true, sync_trigger: 0, show_logo: false,
+            }, { comm: null });
+            await m.default.render({ model: host, el });
+            await new Promise(r => setTimeout(r, 800));
+            const arrowColour = () => {
+                const pi = window.L.glify.pointsInstances;
+                const c = pi[pi.length - 1].settings.color(0);
+                return [c.r, c.g, c.b, c.a].map(v => Math.round(v * 100) / 100);
+            };
+            const own = arrowColour();
+            host.set("layers", [{ ...layer, arrow_color: "#00ff00" }]);
+            await new Promise(r => setTimeout(r, 800));
+            return { own, set: arrowColour() };
+        });
+        assert.deepEqual(result.own, [1, 0, 0, 0.5], "the line's colour and opacity");
+        assert.deepEqual(result.set, [0, 1, 0, 0.5],
+            "arrow_color applies on an update, keeping the line's opacity");
+        assert.deepEqual(errors, []);
+    });
+});
+
 suite("the end cap survives any zoom; spacing thins where per-segment blobs", async () => {
     // The blob report: per-segment arrows are anchored to their segments, so a
     // dense track zoomed out stacked hundreds of chevrons into a smear -- and

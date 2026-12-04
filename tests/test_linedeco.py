@@ -134,3 +134,57 @@ def test_merged_members_keep_their_decoration():
     assert all(f.get("arrows") == "spacing" for f in features)
     assert all(f.get("arrow_spacing_m") == 1000.0 for f in features)
     assert all(f.get("dash") == [6.0, 3.0] for f in features)
+
+
+# --- arrow_color --------------------------------------------------------------------
+# Unset, each arrow takes its own line's colour in the renderer (per feature under
+# color_col), so nothing is recorded; set, one colour for every arrow on the layer.
+
+def test_arrow_color_is_recorded():
+    m = Map()
+    m.add_line(LINE, name="Flow", arrows=True, arrow_color=" white ")
+    m.add_line(LINE, name="Caps", arrows="end", arrow_color="#00ff00")
+    assert m.get_layer("Flow").arrow_color == "white"
+    assert m.get_layer("Caps").arrow_color == "#00ff00"
+
+
+def test_default_arrow_color_records_nothing():
+    m = Map()
+    m.add_line(LINE, name="Flow", arrows=True, color="red")
+    assert getattr(m.get_layer("Flow"), "arrow_color", None) is None
+
+
+def test_arrow_color_without_arrows_warns_and_is_ignored():
+    m = Map()
+    with pytest.warns(Warning, match="arrow_color applies only with arrows"):
+        m.add_line(LINE, name="Plain", arrow_color="white")
+    assert getattr(m.get_layer("Plain"), "arrow_color", None) is None
+
+
+def test_junk_arrow_color_warns_and_takes_the_line_colour():
+    m = Map()
+    with pytest.warns(Warning, match="arrow_color must be a colour string"):
+        m.add_line(LINE, name="Flow", arrows=True, arrow_color=(1, 1, 1))
+    with pytest.warns(Warning, match="arrow_color must be a colour string"):
+        m.add_line(LINE, name="Flow2", arrows=True, arrow_color="  ")
+    for name in ("Flow", "Flow2"):
+        layer = m.get_layer(name)
+        assert layer.arrows == "spacing"
+        assert getattr(layer, "arrow_color", None) is None
+
+
+def test_merged_members_keep_their_own_arrow_color():
+    m = Map()
+    m.add_line(LINE, name="Routes", layer_group="Net", arrows=True, arrow_color="white")
+    m.add_line([[36.20, -5.30], [36.25, -5.25]], name="Routes", layer_group="Net",
+               arrows=True)
+    group = m.layers[-1].to_dict()
+    assert group["type"] == "group"
+    assert [s.get("arrow_color") for s in group["layers"]] == ["white", None],         "each member keeps its own: one white, one in its line's colour"
+
+
+def test_update_layer_sets_arrow_color():
+    m = Map()
+    m.add_line(LINE, name="Flow", arrows=True)
+    m.update_layer("Flow", arrow_color="black")
+    assert m.get_layer("Flow").arrow_color == "black"

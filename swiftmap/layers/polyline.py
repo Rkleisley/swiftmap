@@ -22,6 +22,7 @@ def add_line(
     coord_order: str = "auto",
     arrows: Any = False,
     arrow_spacing: Any = None,
+    arrow_color: Optional[str] = None,
     dash: Any = None,
     name: Optional[str] = None,
     layer_group: Optional[str] = None,
@@ -82,6 +83,10 @@ def add_line(
     arrow_spacing : int, float or str, optional
         The spacing grid for `arrows=True`: screen pixels (120, '120px') or a
         ground distance ('500m', '2km'). Default 120 pixels.
+    arrow_color : str, optional
+        The arrows' colour ('#ffffff', 'white'). By default each arrow takes its
+        own line's colour, per feature when `color_col` colours the lines. The
+        arrows keep the line's opacity either way.
     dash : str or list, optional
         An on,off pixel pair ('8 4' or [8, 4]) patterning the stroke,
         screen-stable at every zoom.
@@ -232,6 +237,19 @@ def add_line(
                 spacing_px = None
             else:
                 spacing_m = None
+    # arrow_color: one colour for every arrow on the layer. Unset, each arrow
+    # takes its own line's colour (the renderer reads it per feature), so
+    # nothing is recorded and a recolour carries the arrows with it.
+    arrow_colour = None
+    if arrow_color is not None:
+        if not arrow_mode:
+            warn("add_line: arrow_color applies only with arrows. Ignored.")
+        elif not isinstance(arrow_color, str) or not arrow_color.strip():
+            warn(f"add_line: arrow_color must be a colour string ('#ffffff', "
+                 f"'white') -- got {arrow_color!r}. The arrows take the line "
+                 f"colour.")
+        else:
+            arrow_colour = arrow_color.strip()
     dash_list = None
     if dash is not None:
         try:
@@ -271,6 +289,7 @@ def add_line(
             **({"arrows": arrow_mode} if arrow_mode else {}),
             **({"arrow_spacing_px": spacing_px} if spacing_px else {}),
             **({"arrow_spacing_m": spacing_m} if spacing_m else {}),
+            **({"arrow_color": arrow_colour} if arrow_colour else {}),
             **({"dash": dash_list} if dash_list else {}),
             **({"parts": parts} if parts else {}),
             "bounds": bounds,
