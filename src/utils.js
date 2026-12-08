@@ -176,6 +176,9 @@ function renderTemplate(template, props, fields, names) {
 }
 
 export function renderContent(props, layer, kind) {
+    // A hand-built config may leave `properties` out (both authoring APIs
+    // always set {}); that is an empty popup, not a TypeError on every click.
+    props = props || {};
     const template = layer[kind + "_template"];
     const fields = layer[kind + "_fields"];
     const names = layer[kind + "_names"];

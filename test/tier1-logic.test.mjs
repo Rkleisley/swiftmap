@@ -6,7 +6,7 @@
  * and which feature wins when three overlap. All of that is data in, data out, so it runs
  * in Node in milliseconds with no browser.
  */
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 
 import {
@@ -14,6 +14,8 @@ import {
     normalizeRadioLayers, getLayerBounds, styleFor, getIndexedProperties,
     parseColor, formatPropertiesHTML, escapeHtml, safeUrl,
 } from "../src/index.js";
+import { renderContent } from "../src/utils.js";
+import { registerClickMatch, registerHoverMatch } from "../src/layers.js";
 import { layer, A, B } from "./helpers.mjs";
 
 // --- visibility inheritance -------------------------------------------------------
@@ -358,6 +360,35 @@ test("aliases replace the raw column names", () => {
 test("mismatched aliases fall back to column names rather than failing", () => {
     const html = formatPropertiesHTML({ a: 1, b: 2 }, ["a", "b"], ["Only One"]);
     assert.ok(html.includes("<b>a</b>") && html.includes("<b>b</b>"));
+});
+
+test("a layer with no properties pops up empty instead of throwing", () => {
+    // Both authoring APIs always set properties: {}; a hand-built config may not,
+    // and the TypeError it threw on every click took the map's clicks with it.
+    assert.equal(renderContent(undefined, {}, "popup"), "");
+    assert.equal(renderContent(null, { popup_template: "<b>{name}</b>{*}" }, "popup"),
+        "<b></b>");
+});
+
+// --- click and hover arbitration -----------------------------------------------------
+test("a click or hover action that throws loses that event, not every one after it", () => {
+    mock.timers.enable({ apis: ["setTimeout"] });
+    try {
+        for (const register of [registerClickMatch, registerHoverMatch]) {
+            const map = {};
+            const ran = [];
+            register(map, 99, () => ran.push("open map"));
+            register(map, 2, () => { throw new Error("boom"); });
+            assert.throws(() => mock.timers.tick(0), /boom/,
+                "the lowest priority wins, and its error still surfaces");
+            register(map, 99, () => ran.push("open map"));
+            register(map, 2, () => ran.push("line"));
+            mock.timers.tick(0);
+            assert.deepEqual(ran, ["line"], `${register.name}: the next event is answered`);
+        }
+    } finally {
+        mock.timers.reset();
+    }
 });
 
 test("escapeHtml covers every character that can break out", () => {

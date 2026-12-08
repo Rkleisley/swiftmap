@@ -251,42 +251,36 @@ function recolorBucket(glInstance, vertsKey, units, nextUnits, vertexCounts, uni
     return true;
 }
 
-export function registerClickMatch(map, priority, action) {
-    if (!map._clickMatches) {
-        map._clickMatches = [];
-    }
-    map._clickMatches.push({ priority, action });
-    if (!map._clickTimeout) {
-        map._clickTimeout = setTimeout(() => {
-            map._clickMatches.sort((a, b) => a.priority - b.priority);
-            // While a Geoman mode is armed (the widget's click handler stamps this
-            // per click, before any feature handler runs), EVERY match stands down:
-            // a click in removal mode is a deletion attempt, and answering it with
-            // a feature popup or a coords readout reads as "remove is broken".
-            if (map._clickMatches.length > 0 && !map._pmModeActive) {
-                map._clickMatches[0].action();
-            }
-            map._clickMatches = [];
-            map._clickTimeout = null;
+// One event's matches, settled on the next tick: the lowest priority wins.
+// The round is cleared BEFORE the winner runs. Cleared after, one action that
+// threw left the timer set for good -- every later match queued behind a
+// timeout that never came, and the map stopped answering clicks (or hovers)
+// until reload. Now the error still surfaces and only that one event is lost.
+function settleNextTick(map, key, priority, action, standDown = () => false) {
+    const matchesKey = `_${key}Matches`, timeoutKey = `_${key}Timeout`;
+    if (!map[matchesKey]) map[matchesKey] = [];
+    map[matchesKey].push({ priority, action });
+    if (!map[timeoutKey]) {
+        map[timeoutKey] = setTimeout(() => {
+            const matches = map[matchesKey];
+            map[matchesKey] = [];
+            map[timeoutKey] = null;
+            matches.sort((a, b) => a.priority - b.priority);
+            if (matches.length > 0 && !standDown()) matches[0].action();
         }, 0);
     }
 }
 
-function registerHoverMatch(map, priority, action) {
-    if (!map._hoverMatches) {
-        map._hoverMatches = [];
-    }
-    map._hoverMatches.push({ priority, action });
-    if (!map._hoverTimeout) {
-        map._hoverTimeout = setTimeout(() => {
-            map._hoverMatches.sort((a, b) => a.priority - b.priority);
-            if (map._hoverMatches.length > 0) {
-                map._hoverMatches[0].action();
-            }
-            map._hoverMatches = [];
-            map._hoverTimeout = null;
-        }, 0);
-    }
+export function registerClickMatch(map, priority, action) {
+    // While a Geoman mode is armed (the widget's click handler stamps this
+    // per click, before any feature handler runs), EVERY match stands down:
+    // a click in removal mode is a deletion attempt, and answering it with
+    // a feature popup or a coords readout reads as "remove is broken".
+    settleNextTick(map, "click", priority, action, () => map._pmModeActive);
+}
+
+export function registerHoverMatch(map, priority, action) {
+    settleNextTick(map, "hover", priority, action);
 }
 
 // Style for one feature: its own entry from `feature_styles` when the layer carries
