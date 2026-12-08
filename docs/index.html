@@ -291,22 +291,23 @@ m.<span class="t-fn">configure_group</span>(<span class="t-str">&quot;Sensors&qu
 
       <article class="card">
         <header>
-          <h3>A legend you can add to <span class="api">legend_add</span></h3>
-          <p>The derived legend is the starting point, not the ceiling: manual rows sit alongside it, grouped, in any of the four corners.</p>
+          <h3>Panels you arrange <span class="api">collapsed= / position=</span></h3>
+          <p>The Layers Control and the legend each fold to their title and take any of eight anchors; a panel in a corner clears the zoom buttons and the credit on its own, and scrolls rather than running off the map. Here the control starts folded top-left, and the derived legend -- extended with manual rows -- has the right side to itself.</p>
         </header>
         <div class="map" data-demo="legend"></div>
         <div class="code">
           <button class="copy" type="button">copy</button>
           <pre><code><span class="t-kwa">m</span> = <span class="t-fn">Map</span>()
 m.<span class="t-fn">add_circle_markers</span>(sensors, <span class="t-kwa">name</span>=<span class="t-str">&quot;Sensors&quot;</span>, <span class="t-kwa">color_col</span>=<span class="t-str">&quot;reading&quot;</span>)
-m.<span class="t-fn">configure_legend</span>(<span class="t-kwa">show</span>=<span class="t-kw">True</span>, <span class="t-kwa">title</span>=<span class="t-str">&quot;Harbour key&quot;</span>, <span class="t-kwa">position</span>=<span class="t-str">&quot;bottom-right&quot;</span>)
+m.<span class="t-fn">configure_layers_control</span>(<span class="t-kwa">collapsed</span>=<span class="t-kw">True</span>, <span class="t-kwa">position</span>=<span class="t-str">&quot;top-left&quot;</span>)
+m.<span class="t-fn">configure_legend</span>(<span class="t-kwa">show</span>=<span class="t-kw">True</span>, <span class="t-kwa">title</span>=<span class="t-str">&quot;Harbour key&quot;</span>, <span class="t-kwa">position</span>=<span class="t-str">&quot;top-right&quot;</span>)
 m.<span class="t-fn">legend_add</span>(<span class="t-str">&quot;Restricted zone&quot;</span>, <span class="t-kwa">shape</span>=<span class="t-str">&quot;polygon&quot;</span>, <span class="t-kwa">color</span>=<span class="t-str">&quot;#e15759&quot;</span>,
              <span class="t-kwa">fill_color</span>=<span class="t-str">&quot;#e1575944&quot;</span>, <span class="t-kwa">group</span>=<span class="t-str">&quot;Areas&quot;</span>)
 m.<span class="t-fn">legend_add</span>(<span class="t-str">&quot;Confidence&quot;</span>, <span class="t-kwa">categories</span>=[<span class="t-str">&quot;confirmed&quot;</span>, <span class="t-str">&quot;probable&quot;</span>, <span class="t-str">&quot;ruled out&quot;</span>])</code></pre>
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/11_legend.ipynb">examples/11_legend.ipynb</a>
-          <span>41.0 KB on the wire</span>
+          <span>41.1 KB on the wire</span>
         </footer>
       </article>
 
@@ -354,7 +355,7 @@ m.<span class="t-fn">configure_legend</span>(<span class="t-kwa">show</span>=<sp
       <article class="card">
         <header>
           <h3>Which way it went <span class="api">arrows=</span></h3>
-          <p>Chevrons spaced in <em>screen pixels</em>, so the count you see holds at every zoom instead of crowding or vanishing, and the end cap always shows. They take the line's colour, or <code>arrow_color=</code>; <code>arrow_style="chevron"</code> cuts them into the stroke; <code>arrows="end"</code> for caps only, <code>dash="8 4"</code> to pattern the stroke.</p>
+          <p>Arrows spaced in <em>screen pixels</em>, so the count you see holds at every zoom and the end cap always shows. Here <code>arrow_style="chevron"</code> cuts them into the stroke in its contrast colour; by default they take the line's own colour, or <code>arrow_color=</code> sets one. <code>arrows="end"</code> for caps only, <code>dash="8 4"</code> to pattern the stroke.</p>
         </header>
         <div class="map" data-demo="arrows"></div>
         <div class="code">
@@ -364,14 +365,14 @@ m.<span class="t-fn">configure_legend</span>(<span class="t-kwa">show</span>=<sp
 <span class="t-kwa">planned</span> = pings[pings.vessel == <span class="t-str">&quot;Vessel C&quot;</span>]
 m.<span class="t-fn">add_line</span>(sailed, <span class="t-kwa">line_id_col</span>=<span class="t-str">&quot;vessel&quot;</span>, <span class="t-kwa">order_col</span>=<span class="t-str">&quot;timestamp&quot;</span>,
            <span class="t-kwa">name</span>=<span class="t-str">&quot;vessel&quot;</span>, <span class="t-kwa">color_col</span>=<span class="t-str">&quot;vessel&quot;</span>, <span class="t-kwa">weight</span>=<span class="t-num">3</span>,
-           <span class="t-kwa">arrows</span>=<span class="t-kw">True</span>, <span class="t-kwa">arrow_spacing</span>=<span class="t-num">90</span>)
+           <span class="t-kwa">arrows</span>=<span class="t-kw">True</span>, <span class="t-kwa">arrow_style</span>=<span class="t-str">&quot;chevron&quot;</span>, <span class="t-kwa">arrow_spacing</span>=<span class="t-num">90</span>)
 m.<span class="t-fn">add_line</span>(planned, <span class="t-kwa">line_id_col</span>=<span class="t-str">&quot;vessel&quot;</span>, <span class="t-kwa">order_col</span>=<span class="t-str">&quot;timestamp&quot;</span>,
            <span class="t-kwa">name</span>=<span class="t-str">&quot;Vessel C (planned)&quot;</span>, <span class="t-kwa">color</span>=<span class="t-str">&quot;#59a14f&quot;</span>, <span class="t-kwa">weight</span>=<span class="t-num">3</span>,
            <span class="t-kwa">dash</span>=<span class="t-str">&quot;8 6&quot;</span>, <span class="t-kwa">arrows</span>=<span class="t-str">&quot;end&quot;</span>)</code></pre>
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/02_data_sources.ipynb">examples/02_data_sources.ipynb</a>
-          <span>8.3 KB on the wire</span>
+          <span>8.4 KB on the wire</span>
         </footer>
       </article>
 

@@ -212,14 +212,17 @@ m.configure_group("Sensors", collapsed=False)
 ''',
     ),
     dict(
-        slug="legend", title="A legend you can add to", api="legend_add",
-        blurb="The derived legend is the starting point, not the ceiling: manual "
-              "rows sit alongside it, grouped, in any of the four corners.",
+        slug="legend", title="Panels you arrange", api="collapsed= / position=",
+        blurb="The Layers Control and the legend each fold to their title and take any "
+              "of eight anchors; a panel in a corner clears the zoom buttons and the "
+              "credit on its own, and scrolls rather than running off the map. Here the "
+              "control starts folded top-left, and the derived legend -- extended with "
+              "manual rows -- has the right side to itself.",
         nb="11_legend.ipynb",
-        code='''\
-m = Map()
+        code='''m = Map()
 m.add_circle_markers(sensors, name="Sensors", color_col="reading")
-m.configure_legend(show=True, title="Harbour key", position="bottom-right")
+m.configure_layers_control(collapsed=True, position="top-left")
+m.configure_legend(show=True, title="Harbour key", position="top-right")
 m.legend_add("Restricted zone", shape="polygon", color="#e15759",
              fill_color="#e1575944", group="Areas")
 m.legend_add("Confidence", categories=["confirmed", "probable", "ruled out"])
@@ -258,10 +261,11 @@ m.configure_legend(show=True, title="Tracks")
     ),
     dict(
         slug="arrows", title="Which way it went", api="arrows=",
-        blurb="Chevrons spaced in <em>screen pixels</em>, so the count you see holds "
-              "at every zoom instead of crowding or vanishing, and the end cap always "
-              "shows. They take the line's colour, or <code>arrow_color=</code>; "
-              "<code>arrow_style=\"chevron\"</code> cuts them into the stroke; "
+        blurb="Arrows spaced in <em>screen pixels</em>, so the count you see holds at "
+              "every zoom and the end cap always shows. Here "
+              "<code>arrow_style=\"chevron\"</code> cuts them into the "
+              "stroke in its contrast colour; by default they take the line's own "
+              "colour, or <code>arrow_color=</code> sets one. "
               "<code>arrows=\"end\"</code> for caps only, "
               "<code>dash=\"8 4\"</code> to pattern the stroke.",
         nb="02_data_sources.ipynb",
@@ -270,7 +274,7 @@ sailed = pings[pings.vessel != "Vessel C"]
 planned = pings[pings.vessel == "Vessel C"]
 m.add_line(sailed, line_id_col="vessel", order_col="timestamp",
            name="vessel", color_col="vessel", weight=3,
-           arrows=True, arrow_spacing=90)
+           arrows=True, arrow_style="chevron", arrow_spacing=90)
 m.add_line(planned, line_id_col="vessel", order_col="timestamp",
            name="Vessel C (planned)", color="#59a14f", weight=3,
            dash="8 6", arrows="end")
