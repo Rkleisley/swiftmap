@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { buildLineDistances, buildArrowPoints, arrowTimeAttrs, dashTriple,
-         combineTimeHandles, arrowMode, arrowColor,
+         combineTimeHandles, arrowMode, arrowColor, strokeHalfWidthPx,
          DEFAULT_ARROW_SPACING_PX } from "../src/linedeco.js";
 import { mercatorX, mercatorY } from "../src/heat.js";
 
@@ -162,4 +162,31 @@ test("arrows take their line's colour, or the layer's arrow_color", () => {
     const junk = buildArrowPoints([red({ arrows: "end", arrow_color: "not-a-colour" })]);
     assert.deepEqual(junk.colors[0], { r: 1, g: 0, b: 0, a: 1 },
         "a colour nothing can parse leaves the arrows the line's colour");
+});
+
+test("chevrons: contrast by default, clipped to the stroke; heads never clipped", () => {
+    assert.deepEqual(arrowColor({ r: 0.84, g: 0.15, b: 0.16, a: 1 }, null, true),
+        { r: 1, g: 1, b: 1, a: 1 }, "a chevron on a dark line is near-white");
+    assert.deepEqual(arrowColor({ r: 0.95, g: 0.78, b: 0.06, a: 0.5 }, null, true),
+        { r: 0.08, g: 0.08, b: 0.08, a: 0.5 }, "on a light one near-black, at its opacity");
+    assert.deepEqual(arrowColor({ r: 1, g: 0, b: 0, a: 1 }, { r: 0, g: 0, b: 1 }, true),
+        { r: 0, g: 0, b: 1, a: 1 }, "an arrow_color still wins");
+
+    // glify's square brush: 2w+2 px level, ~2.83w+2 at 45 degrees.
+    assert.equal(strokeHalfWidthPx(4, 0), 5);
+    assert.ok(Math.abs(strokeHalfWidthPx(4, Math.PI / 4) - (4 * Math.SQRT2 + 1)) < 1e-9);
+
+    const line = (layer) => ({ geometry: { coordinates: EAST },
+        properties: { layer, weight: 4, colorRGB: { r: 1, g: 0, b: 0, a: 1 } } });
+    const heads = buildArrowPoints([line({ arrows: "segments" })]);
+    assert.deepEqual([...heads.clips], [0, 0, 0, 0, 0, 0], "heads overhang the stroke");
+
+    const cut = buildArrowPoints([line({ arrows: "segments", arrow_style: "chevron" })]);
+    const size = cut.sizes[0];
+    const half = 4.5 / size;    // due east: w * (1 + 0) + 1 px, less half a pixel
+    assert.ok(Math.abs(cut.clips[0] - half) < 1e-6 && cut.clips[1] === 0,
+        "a mid-line chevron is clipped across the stroke only");
+    assert.ok(Math.abs(cut.clips[4] - half) < 1e-6 && Math.abs(cut.clips[5] - half) < 1e-6,
+        "the end cap is clipped at the line's end too");
+    assert.deepEqual(cut.colors[0], { r: 1, g: 1, b: 1, a: 1 });
 });

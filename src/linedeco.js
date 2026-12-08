@@ -117,12 +117,14 @@ attribute float aAngle;
 attribute float aSegLen;
 attribute vec2 aDistSpan;
 attribute vec2 aGate;
+attribute vec2 aClip;
 uniform float uTick;
 uniform float uOverride;
 uniform float uLayerVis[${LAYER_SLOTS}];
 uniform float uPxPerWorld;
 varying vec4 _color;
 varying float vAngle;
+varying vec2 vClip;
 
 void main() {
   bool fades = aDuration < 0.0;
@@ -144,6 +146,7 @@ void main() {
   float alpha = fades ? clamp(1.0 - (uTick - aTimeSpan.y) / dur, 0.0, 1.0) : 1.0;
   _color = vec4(color.rgb, color.a * alpha);
   vAngle = aAngle;
+  vClip = aClip;
 }
 `;
 }
@@ -158,6 +161,7 @@ void main() {
 export const ARROW_FRAGMENT = `precision mediump float;
 varying vec4 _color;
 varying float vAngle;
+varying vec2 vClip;
 
 float segDist(vec2 p, vec2 a, vec2 b) {
   vec2 pa = p - a;
@@ -171,6 +175,14 @@ void main() {
   float c = cos(vAngle);
   float s = sin(vAngle);
   vec2 p = vec2(c * uv.x + s * uv.y, -s * uv.x + c * uv.y);
+  // arrow_style "chevron": nothing past the stroke's edges (x = the stroke's
+  // half-width), and an end cap nothing past the line's end (y), in sprite
+  // units. Zero = unclipped, the arrowhead that overhangs the stroke.
+  if (vClip.x > 0.0 && abs(p.y) > vClip.x) discard;
+  if (vClip.y > 0.0 && p.x > vClip.y) discard;
+  // A chevron end cap sits a quarter-sprite back from the end, so it cuts the
+  // line like the others -- on the end itself it only trimmed the corners.
+  if (vClip.y > 0.0) p.x += 0.25;
   vec2 tip = vec2(0.22, 0.0);
   vec2 upper = vec2(-0.14, -0.32);
   vec2 lower = vec2(-0.14, 0.32);
@@ -250,13 +262,39 @@ function segmentGate(layer, coords) {
     return [GATE_SPACING_PX, px > 0 ? px : DEFAULT_ARROW_SPACING_PX];
 }
 
-// The chevron takes its line's colour -- per feature, so color_col lines get
+// An arrowhead takes its line's colour -- per feature, so color_col lines get
 // per-feature arrows for free -- unless the layer names an arrow_color (`own`,
-// already parsed). Either way it keeps the line's opacity. It used to be the
-// line colour's contrast, near-white or near-black, which nothing could change.
-export function arrowColor(colorRGB, own = null) {
+// already parsed). A chevron cut INTO the line would vanish in the line's own
+// colour, so unnamed it takes the line colour's contrast: near-white on a dark
+// line, near-black on a light one (Rec. 601 luminance). Every arrow keeps the
+// line's opacity.
+export function arrowColor(colorRGB, own = null, chevron = false) {
     const { r = 0, g = 0, b = 0, a = 1 } = colorRGB || {};
-    return own ? { r: own.r, g: own.g, b: own.b, a } : { r, g, b, a };
+    if (own) return { r: own.r, g: own.g, b: own.b, a };
+    if (chevron) {
+        const v = 0.299 * r + 0.587 * g + 0.114 * b > 0.6 ? 0.08 : 1.0;
+        return { r: v, g: v, b: v, a };
+    }
+    return { r, g, b, a };
+}
+
+export function isChevron(layer) {
+    return Boolean(layer) && layer.arrow_style === "chevron";
+}
+
+// glify's brush paints a weight-w line as a 2w-pixel square swept along it:
+// half the stroke is w(|cos| + |sin|) + 1 px across at screen angle `angle`
+// (measured: 2w+2 px thick level, ~2.83w+2 at 45 degrees). A chevron is
+// clipped to that, and an end cap to the same reach past the end vertex.
+export function strokeHalfWidthPx(weight, angle) {
+    return weight * (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle))) + 1;
+}
+
+// A chevron's sprite must reach both edges to read as a cut: its arms span
+// +-0.42 of the sprite, so it grows with the stroke where the head's 40 px
+// cap would leave a thick line uncut.
+function chevronSize(size, weight) {
+    return Math.min(96, Math.max(size, Math.ceil(strokeHalfWidthPx(weight, Math.PI / 4) / 0.36)));
 }
 
 // One arrow per segment of every arrow-flagged feature (unless the mode is
@@ -277,6 +315,7 @@ export function buildArrowPoints(features) {
     const gates = [];
     const colors = [];
     const sizes = [];
+    const clips = [];       // per arrow [half-width, cap reach] in sprite units, 0 = none
     const layerRefs = [];
     const segIndexInLayer = [];
     let currentLayer = null;
@@ -305,8 +344,16 @@ export function buildArrowPoints(features) {
         }
         // The sprite must CLEAR the stroke: glify draws a weight-w line about
         // (4w + 1) pixels wide, and a chevron narrower than that drowns in it.
-        const size = Math.min(40, 16 + 3 * (f.properties.weight || 3));
-        const color = arrowColor(f.properties.colorRGB, ownColorOf(layer.arrow_color));
+        const weight = f.properties.weight || 3;
+        const chevron = isChevron(layer);
+        const size = chevron ? chevronSize(Math.min(40, 16 + 3 * weight), weight)
+            : Math.min(40, 16 + 3 * weight);
+        const color = arrowColor(f.properties.colorRGB, ownColorOf(layer.arrow_color),
+                                 chevron);
+        // Half a pixel inside the edge: the stroke's edge is stair-stepped and the
+        // clip is not, so where they disagree it is the line's colour that shows
+        // in the cut, never the chevron's past the line.
+        const clipAt = (angle) => (chevron ? (strokeHalfWidthPx(weight, angle) - 0.5) / size : 0);
         const gate = mode === "end" ? null : segmentGate(layer, coords);
         let running = 0;
         let lastAngle = null;
@@ -330,6 +377,7 @@ export function buildArrowPoints(features) {
                 gates.push(gate[0], gate[1]);
                 colors.push(color);
                 sizes.push(size);
+                clips.push(clipAt(angle), 0);
                 layerRefs.push(layer);
                 segIndexInLayer.push(segInLayer);
             }
@@ -345,6 +393,7 @@ export function buildArrowPoints(features) {
             gates.push(GATE_ALWAYS, 0);
             colors.push(color);
             sizes.push(size);
+            clips.push(clipAt(lastAngle), clipAt(lastAngle));
             layerRefs.push(layer);
             segIndexInLayer.push(segInLayer - 1);
         }
@@ -353,6 +402,7 @@ export function buildArrowPoints(features) {
              segLens: new Float32Array(segLens),
              distSpans: new Float32Array(distSpans),
              gates: new Float32Array(gates), colors, sizes,
+             clips: new Float32Array(clips),
              layerRefs, segIndexInLayer };
 }
 
@@ -451,6 +501,7 @@ export function wireArrowDeco(instance, arrows) {
     bindArray(gl, program, "aSegLen", arrows.segLens, 1);
     bindArray(gl, program, "aDistSpan", arrows.distSpans, 2);
     bindArray(gl, program, "aGate", arrows.gates, 2);
+    bindArray(gl, program, "aClip", arrows.clips, 2);
     setAlwaysVisible(gl, program);
     const px = gl.getUniformLocation(program, "uPxPerWorld");
     return {

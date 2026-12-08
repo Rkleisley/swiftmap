@@ -23,6 +23,7 @@ def add_line(
     arrows: Any = False,
     arrow_spacing: Any = None,
     arrow_color: Optional[str] = None,
+    arrow_style: Optional[str] = None,
     dash: Any = None,
     name: Optional[str] = None,
     layer_group: Optional[str] = None,
@@ -87,6 +88,12 @@ def add_line(
         The arrows' colour ('#ffffff', 'white'). By default each arrow takes its
         own line's colour, per feature when `color_col` colours the lines. The
         arrows keep the line's opacity either way.
+    arrow_style : {'head', 'chevron'}, default 'head'
+        'head' draws an arrowhead wider than the stroke. 'chevron' cuts a
+        chevron through the line instead, trimmed to the stroke's edges so the
+        line reads as pieces pointing the way. A chevron in the line's own
+        colour would vanish, so without `arrow_color` it takes the line's
+        contrast: near-white on a dark line, near-black on a light one.
     dash : str or list, optional
         An on,off pixel pair ('8 4' or [8, 4]) patterning the stroke,
         screen-stable at every zoom.
@@ -250,6 +257,16 @@ def add_line(
                  f"colour.")
         else:
             arrow_colour = arrow_color.strip()
+    # arrow_style: 'head' (the default, recorded as nothing) or 'chevron'.
+    chevron = False
+    if arrow_style is not None:
+        if not arrow_mode:
+            warn("add_line: arrow_style applies only with arrows. Ignored.")
+        elif arrow_style == "chevron":
+            chevron = True
+        elif arrow_style != "head":
+            warn(f"add_line: arrow_style must be 'head' or 'chevron' -- got "
+                 f"{arrow_style!r}. Drawing heads.")
     dash_list = None
     if dash is not None:
         try:
@@ -290,6 +307,7 @@ def add_line(
             **({"arrow_spacing_px": spacing_px} if spacing_px else {}),
             **({"arrow_spacing_m": spacing_m} if spacing_m else {}),
             **({"arrow_color": arrow_colour} if arrow_colour else {}),
+            **({"arrow_style": "chevron"} if chevron else {}),
             **({"dash": dash_list} if dash_list else {}),
             **({"parts": parts} if parts else {}),
             "bounds": bounds,

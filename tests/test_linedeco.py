@@ -188,3 +188,37 @@ def test_update_layer_sets_arrow_color():
     m.add_line(LINE, name="Flow", arrows=True)
     m.update_layer("Flow", arrow_color="black")
     assert m.get_layer("Flow").arrow_color == "black"
+
+
+# --- arrow_style --------------------------------------------------------------------
+# 'head' (the default, recorded as nothing) overhangs the stroke; 'chevron' is cut
+# into it and trimmed to its edges -- the renderer's business, so here the contract
+# is what the config records.
+
+def test_chevron_style_is_recorded_and_head_is_not():
+    m = Map()
+    m.add_line(LINE, name="Cut", arrows="segments", arrow_style="chevron")
+    m.add_line(LINE, name="Head", arrows=True, arrow_style="head")
+    assert m.get_layer("Cut").arrow_style == "chevron"
+    assert getattr(m.get_layer("Head"), "arrow_style", None) is None
+
+
+def test_junk_arrow_style_warns_and_draws_heads():
+    m = Map()
+    with pytest.warns(Warning, match="arrow_style must be 'head' or 'chevron'"):
+        m.add_line(LINE, name="Flow", arrows=True, arrow_style="notch")
+    assert getattr(m.get_layer("Flow"), "arrow_style", None) is None
+
+
+def test_arrow_style_without_arrows_warns_and_is_ignored():
+    m = Map()
+    with pytest.warns(Warning, match="arrow_style applies only with arrows"):
+        m.add_line(LINE, name="Plain", arrow_style="chevron")
+    assert getattr(m.get_layer("Plain"), "arrow_style", None) is None
+
+
+def test_chevron_takes_an_arrow_color_too():
+    m = Map()
+    m.add_line(LINE, name="Cut", arrows=True, arrow_style="chevron", arrow_color="white")
+    layer = m.get_layer("Cut")
+    assert (layer.arrow_style, layer.arrow_color) == ("chevron", "white")

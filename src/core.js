@@ -838,6 +838,7 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
                 arrowSpacingPx: l.arrow_spacing_px,
                 arrowSpacingM: l.arrow_spacing_m,
                 arrowColor: l.arrow_color,
+                arrowStyle: l.arrow_style,
                 dash: l.dash,
                 highlight: l.highlight_style,
                 overrides: l.style_overrides,

@@ -93,6 +93,8 @@ const SCENARIOS = {
         m.addLine(track, { name: "Own", arrows: true, color: "#d62728" });
         m.addLine(track, { name: "White", arrows: "end", color: "#d62728",
                            arrowColor: "white" });
+        m.addLine(track, { name: "Cut", arrows: "segments", color: "#d62728",
+                           arrowStyle: "chevron" });
         return m;
     },
 

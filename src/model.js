@@ -864,6 +864,7 @@ export function createMapModel(options = {}) {
         const a = opt(options, "arrows", "arrows");
         const spacingOpt = opt(options, "arrowSpacing", "arrow_spacing");
         const colorOpt = opt(options, "arrowColor", "arrow_color");
+        const styleOpt = opt(options, "arrowStyle", "arrow_style");
         let mode = null;
         if (a) {
             if (a === true || a === "spacing") mode = "spacing";
@@ -916,11 +917,24 @@ export function createMapModel(options = {}) {
                 color = colorOpt.trim();
             }
         }
+        let chevron = false;
+        if (styleOpt != null) {
+            if (!mode) {
+                console.warn("swiftmap: addLine: arrow_style applies only with "
+                    + "arrows. Ignored.");
+            } else if (styleOpt === "chevron") {
+                chevron = true;
+            } else if (styleOpt !== "head") {
+                console.warn(`swiftmap: addLine: arrow_style must be 'head' or `
+                    + `'chevron' -- got ${JSON.stringify(styleOpt)}. Drawing heads.`);
+            }
+        }
         return {
             ...(mode ? { arrows: mode } : {}),
             ...(px ? { arrow_spacing_px: px } : {}),
             ...(meters ? { arrow_spacing_m: meters } : {}),
             ...(color ? { arrow_color: color } : {}),
+            ...(chevron ? { arrow_style: "chevron" } : {}),
         };
     }
 

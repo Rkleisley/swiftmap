@@ -3,9 +3,11 @@
   "layer_2": "AAAAAAAAQkAzMzMzMzMVwGZmZmZmBkJAAAAAAAAAFcDNzMzMzAxCQM3MzMzMzBTA",
   "layer_2::offsets": "AAAAAAMAAAA=",
   "layer_3": "AAAAAAAAQkAzMzMzMzMVwGZmZmZmBkJAAAAAAAAAFcDNzMzMzAxCQM3MzMzMzBTA",
-  "layer_3::offsets": "AAAAAAMAAAA="
+  "layer_3::offsets": "AAAAAAMAAAA=",
+  "layer_4": "AAAAAAAAQkAzMzMzMzMVwGZmZmZmBkJAAAAAAAAAFcDNzMzMzAxCQM3MzMzMzBTA",
+  "layer_4::offsets": "AAAAAAMAAAA="
  },
- "doc": "Arrows in the line's colour by default; arrow_color sets one for the layer.",
+ "doc": "Arrows in the line's colour by default; arrow_color sets one for the layer;\n    arrow_style='chevron' cuts them into the stroke (recorded only when chosen).",
  "ops": [
   {
    "buffer": null,
@@ -131,6 +133,52 @@
     },
     "op": "add"
    }
+  },
+  {
+   "buffer": "AAAAAAAAQkAzMzMzMzMVwGZmZmZmBkJAAAAAAAAAFcDNzMzMzAxCQM3MzMzMzBTA",
+   "op": {
+    "id": "layer_4",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAMAAAA=",
+   "op": {
+    "id": "layer_4::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "arrow_style": "chevron",
+     "arrows": "segments",
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       36.0,
+       -5.3
+      ],
+      [
+       36.1,
+       -5.2
+      ]
+     ],
+     "color": "#d62728",
+     "feature_count": 1,
+     "id": "layer_4",
+     "layer_group": "Line Group",
+     "name": "Cut",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3
+    },
+    "op": "add"
+   }
   }
  ],
  "scenario": "line_arrow_color",
@@ -157,7 +205,7 @@
    ],
    "max_zoom": 15,
    "padding": 30,
-   "seq": 2,
+   "seq": 3,
    "zoom_offset": 0
   },
   "group_configs": {
@@ -237,6 +285,32 @@
     "id": "layer_3",
     "layer_group": "Line Group",
     "name": "White",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3
+   },
+   {
+    "arrow_style": "chevron",
+    "arrows": "segments",
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      36.0,
+      -5.3
+     ],
+     [
+      36.1,
+      -5.2
+     ]
+    ],
+    "color": "#d62728",
+    "feature_count": 1,
+    "id": "layer_4",
+    "layer_group": "Line Group",
+    "name": "Cut",
     "opacity": 1.0,
     "properties": {},
     "type": "polyline",

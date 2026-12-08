@@ -1873,6 +1873,70 @@ suite("arrows take the line's colour; arrow_color recolours them, live", async (
     });
 });
 
+suite("a chevron is cut inside the stroke; a head overhangs it", async () => {
+    // arrow_style="chevron" trims each arrow to the stroke's edges so the line
+    // reads as pieces; the default head is wider than the stroke on purpose.
+    // Both canvases are redrawn and read in the same task (no
+    // preserveDrawingBuffer), then every arrow pixel is checked against the line.
+    await withPage(async (page, errors) => {
+        const result = await page.evaluate(async () => {
+            const m = await import("/dist/anywidget.js");
+            const el = document.createElement("div");
+            el.style.cssText = "width:400px;height:300px";
+            document.body.appendChild(el);
+            const coords = new Float64Array([36.00, -5.32, 36.02, -5.28, 36.00, -5.24]);
+            const layer = { id: "t", type: "polyline", name: "Track", layer_group: "L",
+                            visible: true, color: "#d62728", weight: 6, opacity: 1,
+                            arrows: "segments" };
+            const host = m.createHostStub({
+                layers: [layer], group_configs: {},
+                coordinate_buffers: { t: new DataView(coords.buffer) },
+                center: [36.01, -5.28], zoom: 12, crs: "EPSG:3857",
+                auto_sync: true, sync_trigger: 0, show_logo: false,
+            }, { comm: null });
+            await m.default.render({ model: host, el });
+            await new Promise(r => setTimeout(r, 800));
+            const read = (inst) => {
+                inst.layer._redraw();
+                const gl = inst.gl;
+                const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+                gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight,
+                              gl.RGBA, gl.UNSIGNED_BYTE, px);
+                return { px, w: gl.drawingBufferWidth, h: gl.drawingBufferHeight };
+            };
+            const measure = () => {
+                const li = window.L.glify.linesInstances;
+                const pi = window.L.glify.pointsInstances;
+                const line = read(li[li.length - 1]);
+                const arrows = read(pi[pi.length - 1]);
+                let painted = 0, outside = 0;
+                for (let i = 3; i < arrows.px.length; i += 4) {
+                    if (!arrows.px[i]) continue;
+                    painted += 1;
+                    if (!line.px[i]) outside += 1;
+                }
+                const c = pi[pi.length - 1].settings.color(0);
+                return { painted, outside, sameSize: line.w === arrows.w && line.h === arrows.h,
+                         colour: [c.r, c.g, c.b].map(v => Math.round(v * 100) / 100) };
+            };
+            const head = measure();
+            host.set("layers", [{ ...layer, arrow_style: "chevron" }]);
+            await new Promise(r => setTimeout(r, 800));
+            return { head, chevron: measure() };
+        });
+        const { head, chevron } = result;
+        assert.ok(head.sameSize && chevron.sameSize, "line and arrows share a canvas size");
+        assert.ok(head.painted > 200 && chevron.painted > 100,
+            `both styles draw (head ${head.painted} px, chevron ${chevron.painted} px)`);
+        assert.ok(head.outside > head.painted * 0.2,
+            `a head overhangs the stroke (${head.outside}/${head.painted} px outside)`);
+        assert.ok(chevron.outside <= chevron.painted * 0.005,
+            `a chevron stays inside it (${chevron.outside}/${chevron.painted} px outside)`);
+        assert.deepEqual(chevron.colour, [1, 1, 1], "white on a dark line by default");
+        assert.deepEqual(errors, []);
+    });
+});
+
 suite("the end cap survives any zoom; spacing thins where per-segment blobs", async () => {
     // The blob report: per-segment arrows are anchored to their segments, so a
     // dense track zoomed out stacked hundreds of chevrons into a smear -- and

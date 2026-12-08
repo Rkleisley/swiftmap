@@ -785,11 +785,13 @@ def scenario_line_arrow_modes():
 
 
 def scenario_line_arrow_color():
-    """Arrows in the line's colour by default; arrow_color sets one for the layer."""
+    """Arrows in the line's colour by default; arrow_color sets one for the layer;
+    arrow_style='chevron' cuts them into the stroke (recorded only when chosen)."""
     m = Map(show_logo=False)
     track = [[36.00, -5.30], [36.05, -5.25], [36.10, -5.20]]
     m.add_line(track, name="Own", arrows=True, color="#d62728")
     m.add_line(track, name="White", arrows="end", color="#d62728", arrow_color="white")
+    m.add_line(track, name="Cut", arrows="segments", color="#d62728", arrow_style="chevron")
     return m
 
 
