@@ -57,31 +57,35 @@ JS output (state, buffers, and the op stream) byte-identical to what Python's
 `Map` produces for the same inputs. The whole surface is there: data-driven
 colour and size with their legend blocks (`colorCol`, `radiusCol`), WKT strings
 and GeoJSON straight into the builders (`addPolygon("POLYGON ((...))")`, holes
-and multi-parts included; several features fan into numbered layers),
-`addCollection`, `findLayers` / `select` / `hide` / `show` / `updateLayer`
-(attributes, replace, and the append delta), `makeTimeLayer` / `configureTime`,
+and multi-parts included; several features pack into one layer, as in Python),
+`addCollection`, `addHeatmap`, `findLayers` / `select` / `hide` / `show` (with
+`{ where: { column: values } }` to pick features inside a layer), `featureAt`,
+`highlight`, `setFeatureStyles`, `updateLayer` (attributes, replace, and the append delta), `makeTimeLayer` / `configureTime`,
 and `addBasemap` over a catalogue generated from the same registry Python
 resolves. Every mutation emits the ops Python's transport emits
 (`model.subscribe`), so a live feed drives the map through
 `useSwiftMapFeed(model, mapRef)` from `swiftmap-core/react` -- one state model,
 wire cost of the batch -- while `useSwiftMapModel` covers the
 mutate-then-snapshot shape. `examples/react/` is authored entirely through the
-model. Not in JS yet: labels, feature styles/highlight, imagery, and
-column-driven point fan-out.
+model. The one thing not in JS is imagery: `add_imagery` reprojects rasters
+through rasterio and stays on the Python side.
 
 Hand-building configs and buffers anyway? The contract, which nothing else documents:
 
 | buffer key | dtype | stride |
 |---|---|---|
 | `<id>` | Float64 | 2 per vertex, **lat then lon** (the reverse of GeoJSON/WKT order) |
-| `<id>::colors` | Uint8 | 4 per point, RGBA |
+| `<id>::offsets` | Uint32 | `feature_count + 1` on a packed line or polygon layer: feature *i* is vertices `offsets[i]` to `offsets[i+1] - 1` |
+| `<id>::colors` | Uint8 | 4 per point, or per feature on a packed layer, RGBA — the alpha byte is opacity |
 | `<id>::radii` | Float32 | 1 per point, pixels |
-| `<id>::times` | Float64 | 2 per feature, `[start, end]` epoch **milliseconds** (never seconds) |
+| `<id>::times` | Float64 | 2 per feature (or per vertex, for a track), `[start, end]` epoch **milliseconds** (never seconds) |
 
-Multi-ring polygons carry `rings: [[5, 5], [5]]` — parts → ring vertex counts,
-concatenated into one flat buffer, first ring of each part the outer boundary and the
-rest holes; a single plain ring omits the key. Multi-part lines carry `parts` (vertex
-counts per part). Two layers added with the same `name` **and** `layer_group` merge
+Lines and polygons are **packed** the way points always were: one layer per folder and
+name, `feature_count` set, every feature's vertices one after another in `<id>` with
+`::offsets` marking where each begins, and properties as columns. A polygon with holes
+or several parts carries its ring table in `rings` — parts → ring vertex counts, first
+ring of each part the outer boundary and the rest holes — and a multi-part line its
+`parts`; on a packed layer both are per-feature lists, `null` for a simple feature. Two layers added with the same `name` **and** `layer_group` merge
 into one `type: "group"` entry with the members nested under `layers` — one sidebar
 entry, selected as one unit — and the group has an id of its own. A map given layers
 but no `center`/`zoom` opens fitted to their bounds, exactly as `Map()` does in Python.

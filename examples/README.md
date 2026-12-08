@@ -10,18 +10,18 @@ alone for anyone arriving with a task.
 | --- | --- | --- |
 | [01_quickstart](01_quickstart.ipynb) | DataFrame → map → color/size by value → sidebar folders → popups → export | `add_circle_markers`, `color_col`, `radius_col`, `layer_group`, `save` |
 | [02_data_sources](02_data_sources.ipynb) | Every input format, one section each: Pandas, Polars, long/wide tables, WKT columns, GeoPandas, geostructures, GeoJSON, raw lists | every `add_*`, `line_id_col`/`shape_id_col`, `coord_order`, `add_collection` |
-| [03_styling](03_styling.ipynb) | Layer options → per-feature `style` column → precedence → colormaps, bins, categorical, bubbles | `fill_color`, `static_style`, `color_col`, `color_bins`, `radius_col` |
-| [04_sidebar_groups](04_sidebar_groups.ipynb) | Folder trees from strings and from columns, radio groups, custom basemaps, collection merging | `layer_group`, `configure_group`, `add_basemap`, `add_collection` |
+| [03_styling](03_styling.ipynb) | Layer options → line arrows and dashes → per-feature `style` column → precedence → colormaps, bins, categorical, bubbles | `fill_color`, `arrows=`, `dash=`, `static_style`, `color_col`, `color_bins`, `radius_col` |
+| [04_sidebar_groups](04_sidebar_groups.ipynb) | Folder trees from strings and from columns, radio groups, folding and placing the Layers Control, custom basemaps, collection merging | `layer_group`, `configure_group`, `configure_layers_control`, `add_basemap`, `add_collection` |
 | [05_layer_control](05_layer_control.ipynb) | The targeting vocabulary: find, hide/show, select, highlight — on layers, and with `where=` on the features inside them — plus per-feature overrides, batch, remove | `find_layers`, `select(where=)`, `clicked_feature`, `highlight`, `set_feature_styles` |
 | [06_time](06_time.ipynb) | Animating timestamps the data already carries: periods, durations, fade, playback, both-ways sync | `make_time_layer`, `configure_time`, `time_current`, `clear_time_layer` |
 | [07_popups_tooltips](07_popups_tooltips.ipynb) | Narrowing, relabeling, templates, container styling, constant fields, permanent labels, the escaping story | `popup_fields`/`_names`/`_template`, `tooltip_style`, `popup=dict`, `label=` |
 | [08_export](08_export.ipynb) | One self-contained file, what works client-side, sizes, the Streamlit one-liner | `save`, `to_html` |
 | [09_showcase](09_showcase.ipynb) | The capstone: sensors, marching tracks, lapsing dwells, labels, legend, a selection moment, shipped as one file | everything above, together |
 | [10_ipywidgets](10_ipywidgets.ipynb) | Notebook-native reactivity: `observe`, `interact`, map traits driving widgets, layout, sizing — plus an honest findings section | `observe`, `batch`, `click_seq`, `time_current`, `height` |
-| [11_legend](11_legend.ipynb) | The auto-derived legend: ramps/bins/categories/size rows, scope and dimming, manual entries, persistent suppression, full takeover | `configure_legend`, `legend_add`, `legend_remove`, `legend_clear` |
+| [11_legend](11_legend.ipynb) | The auto-derived legend: ramps/bins/categories/size rows, scope and dimming, manual entries, persistent suppression, full takeover, folding | `configure_legend`, `legend_add`, `legend_remove`, `legend_clear` |
 | [12_draw_aoi](12_draw_aoi.ipynb) | The draw toolbar: shapes coming back as GeoJSON, seeding AOIs from Python, filtering data against them | `configure_draw`, `drawings`, `draw_seq`, `clear_drawings` |
 | [13_imagery](13_imagery.ipynb) | Raster overlays authored in-cell: single band through colormaps, nodata transparency, and a UTM source landing on the same footprint as its 4326 twin | `add_imagery` |
-| [14_density](14_density.ipynb) | The one sanctioned aggregation: screen-space blobs, H3 and geohash cells, view-relative colour, and `hexbin` for when you want numbers | `add_heatmap`, `cells=`, `weight_col`, `max_intensity`, `swiftmap.hexbin` |
+| [14_density](14_density.ipynb) | Too many points to see: screen-space blobs, H3 and geohash cells, view-relative colour, clusters with counts, and `hexbin` for when you want numbers | `add_heatmap`, `cells=`, `weight_col`, `cluster=True`, `swiftmap.hexbin` |
 
 ## Apps, one per stack
 
