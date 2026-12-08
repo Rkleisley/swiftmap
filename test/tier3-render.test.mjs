@@ -102,8 +102,13 @@ suite("glify receives the layer data and creates a sized canvas per pass", async
     await withPage(async page => {
         assert.equal(await page.locator(".leaflet-points-pane canvas").count(), 1,
             "the merged points layer has a canvas");
-        assert.equal(await page.locator(".leaflet-polygons-pane canvas").count(), 1,
+        assert.equal(await page.locator(".leaflet-polygons-pane > canvas").count(), 1,
             "the merged polygon layer has one too");
+        assert.equal(await page.locator(
+            ".leaflet-polygons-pane > .leaflet-polygonOutlines-pane > canvas").count(), 1,
+            "and its outlines draw inside the polygons pane, on their own canvas");
+        assert.equal(await page.locator(".leaflet-polylines-pane canvas").count(), 0,
+            "no outline rides the lines pane");
 
         const state = await page.evaluate(() => {
             const canvas = document.querySelector(".leaflet-points-pane canvas");
@@ -335,8 +340,10 @@ suite("a static export renders without any backend", async () => {
         await withPage(async (page, errors) => {
             assert.equal(await page.locator(".leaflet-points-pane canvas").count(), 1,
                 "the exported points draw on a WebGL canvas");
-            assert.equal(await page.locator(".leaflet-polygons-pane canvas").count(), 1,
+            assert.equal(await page.locator(".leaflet-polygons-pane > canvas").count(), 1,
                 "the exported polygon draws too");
+            assert.equal(await page.locator(".leaflet-polygonOutlines-pane canvas").count(), 1,
+                "with its outline inside the polygons pane");
             const sidebar = await page.locator(".swiftmap-sidebar").innerText();
             assert.ok(sidebar.includes("Sites") && sidebar.includes("Zone"),
                 "the sidebar lists the exported layers");
@@ -1873,6 +1880,87 @@ suite("arrows take the line's colour; arrow_color recolours them, live", async (
     });
 });
 
+suite("outlines draw over their fill and under every line, and never take its clicks", async () => {
+    // Outlines draw inside the polygons pane. On the lines canvas they shared
+    // draw order with add_line's lines, which wove over and under a hex grid's
+    // borders. The crossing is sampled inside both strokes: a line on top
+    // covers it, so the pixels match the line drawn alone. And the outline's
+    // inner half is sampled against an unfilled copy: Leaflet puts every canvas
+    // at z-index 100, and an outline pane under that drew beneath its fill.
+    await withPage(async (page, errors) => {
+        const box = await page.evaluate(async () => {
+            const m = await import("/dist/anywidget.js");
+            const el = document.createElement("div");
+            el.style.cssText = "position:fixed;left:0;top:0;width:400px;height:300px;z-index:9999";
+            document.body.appendChild(el);
+            const square = new Float64Array([35.98, -5.33, 36.02, -5.33, 36.02, -5.27,
+                                              35.98, -5.27, 35.98, -5.33]);
+            const track = new Float64Array([36.00, -5.36, 36.00, -5.24]);
+            const host = m.createHostStub({
+                layers: [
+                    { id: "zone", type: "polygon", name: "Zone", layer_group: "L",
+                      visible: true, color: "#000000", weight: 6, opacity: 1,
+                      fillColor: "#ffff00", fillOpacity: 1, properties: {} },
+                    { id: "trk", type: "polyline", name: "Track", layer_group: "L",
+                      visible: true, color: "#ff0000", weight: 3, opacity: 1,
+                      properties: {} },
+                ],
+                group_configs: {},
+                coordinate_buffers: { zone: new DataView(square.buffer),
+                                      trk: new DataView(track.buffer) },
+                center: [36.00, -5.30], zoom: 12, crs: "EPSG:3857",
+                auto_sync: true, sync_trigger: 0, show_logo: false,
+            }, { comm: null });
+            await m.default.render({ model: host, el });
+            await new Promise(r => setTimeout(r, 800));
+            window.__cross = host;
+            const inst = window.L.glify.linesInstances.find(i => el.contains(i.map.getContainer()));
+            const p = inst.map.latLngToContainerPoint([36.00, -5.33]);
+            const q = inst.map.latLngToContainerPoint([36.015, -5.33]);
+            return { cross: { x: Math.round(p.x) - 2, y: Math.round(p.y) - 2, width: 4, height: 4 },
+                     // just inside the left edge, within the outline's inner half
+                     inner: { x: Math.round(q.x) + 1, y: Math.round(q.y) - 1, width: 3, height: 3 } };
+        });
+        const shot = (clip) => page.screenshot({ clip });
+        const patch = (id, changes) => page.evaluate(([i, c]) => {
+            const host = window.__cross;
+            host.set("layers", host.get("layers").map(l => (l.id === i ? { ...l, ...c } : l)));
+        }, [id, changes]).then(() => page.waitForTimeout(800));
+
+        const both = await shot(box.cross);
+        const filled = await shot(box.inner);
+        await patch("zone", { visible: false });
+        const lineAlone = await shot(box.cross);
+        await patch("zone", { visible: true });
+        await patch("trk", { visible: false });
+        const zoneAlone = await shot(box.cross);
+        await patch("zone", { fillOpacity: 0 });
+        const unfilled = await shot(box.inner);
+        await patch("zone", { fillOpacity: 1, weight: 0 });
+        const fillAlone = await shot(box.inner);
+
+        assert.notEqual(Buffer.compare(zoneAlone, lineAlone), 0,
+            "the sample sits on the outline and on the line");
+        assert.equal(Buffer.compare(both, lineAlone), 0,
+            "where they cross, the line covers the outline");
+        assert.notEqual(Buffer.compare(filled, fillAlone), 0,
+            "the inner sample sits on the outline");
+        assert.equal(Buffer.compare(filled, unfilled), 0,
+            "the outline covers its own fill");
+
+        // And the click there is the line's. glify keeps the LAST line it finds
+        // in range; on the shared canvas that was the border, which declines
+        // clicks, so the hex under it answered instead.
+        await patch("zone", { weight: 6 });
+        await patch("trk", { visible: true });
+        await page.mouse.click(box.cross.x + 2, box.cross.y + 2);
+        await page.waitForTimeout(400);
+        assert.equal(await page.evaluate(() => window.__cross.get("clicked_layer_id")), "trk",
+            "a click where the line crosses a border reaches the line");
+        assert.deepEqual(errors, []);
+    });
+});
+
 suite("a chevron is cut inside the stroke; a head overhangs it", async () => {
     // arrow_style="chevron" trims each arrow to the stroke's edges so the line
     // reads as pieces; the default head is wider than the stroke on purpose.
@@ -3001,42 +3089,52 @@ suite("glify layers follow a flyTo flight frame by frame, not just at its end", 
 suite("lines of one weight draw as one range per pass, pixel for pixel as glify draws them", async () => {
     await withPage(async (page, errors) => {
         const result = await page.evaluate(() => {
+            // The routes draw on the lines pane, the zone borders on the outlines
+            // pane inside the polygons pane -- each its own instance.
             const li = window.L.glify.linesInstances;
-            const lines = li[li.length - 1];
-            const gl = lines.gl;
-            const draw = () => {
-                let calls = 0;
-                const drawArrays = gl.drawArrays;
-                gl.drawArrays = function (...args) { calls += 1; return drawArrays.apply(this, args); };
-                lines.layer._redraw();
-                gl.drawArrays = drawArrays;
-                const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
-                gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight,
-                              gl.RGBA, gl.UNSIGNED_BYTE, px);
-                return { px, calls };
+            const measure = (lines) => {
+                const gl = lines.gl;
+                const draw = () => {
+                    let calls = 0;
+                    const drawArrays = gl.drawArrays;
+                    gl.drawArrays = function (...args) { calls += 1; return drawArrays.apply(this, args); };
+                    lines.layer._redraw();
+                    gl.drawArrays = drawArrays;
+                    const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+                    gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight,
+                                  gl.RGBA, gl.UNSIGNED_BYTE, px);
+                    return { px, calls };
+                };
+                const batched = draw();
+                const own = lines.drawOnCanvas;
+                delete lines.drawOnCanvas;          // glify's own draw, feature by feature
+                const glify = draw();
+                lines.drawOnCanvas = own;
+                let painted = 0, differ = 0;
+                for (let i = 0; i < batched.px.length; i += 4) {
+                    if (batched.px[i + 3] || glify.px[i + 3]) painted += 1;
+                    if (batched.px[i] !== glify.px[i] || batched.px[i + 1] !== glify.px[i + 1]
+                            || batched.px[i + 2] !== glify.px[i + 2]
+                            || batched.px[i + 3] !== glify.px[i + 3]) differ += 1;
+                }
+                return { painted, differ, batched: batched.calls, glify: glify.calls,
+                         features: lines.vertices.length };
             };
-            const batched = draw();
-            const own = lines.drawOnCanvas;
-            delete lines.drawOnCanvas;          // glify's own draw, feature by feature
-            const glify = draw();
-            lines.drawOnCanvas = own;
-            let painted = 0, differ = 0;
-            for (let i = 0; i < batched.px.length; i += 4) {
-                if (batched.px[i + 3] || glify.px[i + 3]) painted += 1;
-                if (batched.px[i] !== glify.px[i] || batched.px[i + 1] !== glify.px[i + 1]
-                        || batched.px[i + 2] !== glify.px[i + 2]
-                        || batched.px[i + 3] !== glify.px[i + 3]) differ += 1;
-            }
-            return { painted, differ, batched: batched.calls, glify: glify.calls,
-                     features: lines.vertices.length };
+            const on = (pane) => li.filter(i => i.pane === pane && i.map === li[li.length - 1].map);
+            return { routes: on("polylinesPane").map(measure),
+                     borders: on("polygonOutlinesPane").map(measure) };
         });
-        assert.ok(result.painted > 1000, `the lines drew (${result.painted} px)`);
-        assert.equal(result.differ, 0, "the same pixels in the same colours");
-        // Two runs -- the routes at weight 6, (4*6+1)^2 = 625 brush passes, then
-        // the zone borders at weight 3, 13^2 = 169 -- whatever the feature count.
-        assert.equal(result.batched, 625 + 169);
-        assert.ok(result.features > 2 && result.glify > result.batched,
-            `glify alone: ${result.glify} draw calls for ${result.features} features`);
+        assert.equal(result.routes.length, 1, "one lines instance on the lines pane");
+        assert.equal(result.borders.length, 1, "one outlines instance in the polygons pane");
+        // One run per weight, whatever the feature count: the routes at weight 6,
+        // (4*6+1)^2 = 625 brush passes; the zone borders at weight 3, 13^2 = 169.
+        for (const [r, calls] of [[result.routes[0], 625], [result.borders[0], 169]]) {
+            assert.ok(r.painted > 1000, `the lines drew (${r.painted} px)`);
+            assert.equal(r.differ, 0, "the same pixels in the same colours");
+            assert.equal(r.batched, calls);
+            assert.ok(r.features >= 2 && r.glify > r.batched,
+                `glify alone: ${r.glify} draw calls for ${r.features} features`);
+        }
         assert.deepEqual(errors, []);
     }, "widget-packed.html", ".leaflet-polygons-pane canvas");
 });

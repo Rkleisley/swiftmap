@@ -185,7 +185,7 @@ function fillOf(unit) {
     // Leaflet's own semantics: the fill is fillColor, defaulting to the stroke
     // color when unset. It used to always fill with `color`, which made "red
     // outline, pale blue fill" -- the most basic polygon styling ask -- impossible;
-    // the outline itself is drawn by the lines bucket.
+    // the outline itself is drawn by the outline bucket.
     const color = style.fillColor || style.fill_color || style.color;
     const rgb = unit.__rgb && color === unit.fillColor ? unit.__rgb : parseColor(color, "#3388ff");
     return { r: rgb.r, g: rgb.g, b: rgb.b,
@@ -548,7 +548,7 @@ function trackLineSensitivity(map, instance) {
 // An area layer's geometry as parts -> closed [lon, lat] rings: a polygon's flat
 // coordinate run sliced by its `rings` table (one hole-free ring without it), or a
 // circle's generated ring. Feeds both the fill (earcut, in the polygon bucket) and
-// the outline (LineStrings in the lines bucket).
+// the outline (LineStrings in the outline bucket).
 function areaParts(layer, coordinateBuffers) {
     if (layer.type === "circle") {
         const lat = layer.location[0];
@@ -618,7 +618,10 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
         units = units.filter(l => layerInWindow(l, coordinateBuffers, timeState));
         if (units.length === 0) return null;
     }
-    if (type === "polyline") {
+    // "outline" is the area outlines' own bucket: the same LineString machinery,
+    // drawn on the outlines pane inside the polygons pane, and never hit-tested.
+    if (type === "polyline" || type === "outline") {
+        const outlines = type === "outline";
         const features = [];
         const vertexCounts = [];
         const unitFeatures = [];    // per unit, its [first, end) features
@@ -627,11 +630,11 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
             const stroke = strokeOf(layer);
             const first = features.length;
 
-            // Area outlines: a polygon or circle in this bucket contributes each of its
-            // rings as one LineString, drawn with the area's stroke options -- color,
-            // weight, opacity, Leaflet's own semantics. Outline weight and opacity never
-            // rendered before this; the fill machinery cannot draw them (glify's border
-            // is 1px and fill-coloured), the lines machinery already does.
+            // Area outlines: a polygon or circle in the outline bucket contributes each
+            // of its rings as one LineString, drawn with the area's stroke options --
+            // color, weight, opacity, Leaflet's own semantics. The fill machinery
+            // cannot draw them (glify's border is 1px and fill-coloured), the lines
+            // machinery already does.
             if (layer.type === "polygon" || layer.type === "circle") {
                 let count = 0;
                 if ((style.weight ?? 3) > 0 && (style.opacity ?? 1.0) > 0) {
@@ -729,7 +732,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     ...lineOptions,
                     map: m,
                     data: geojson,
-                    pane: "polylinesPane",
+                    pane: outlines ? "polygonOutlinesPane" : "polylinesPane",
                     // The data above is GeoJSON, whose coordinates are [lon, lat]; glify
                     // defaults to latitude-first and its LINE vertex builder reads
                     // coordinates through these keys -- unset, it took longitude as
@@ -784,7 +787,16 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                 });
                 batchLineDraws(this.glLines);
                 setupGlifyProjection(this.glLines);
-                this._sensitivityOff = trackLineSensitivity(m, this.glLines);
+                if (outlines) {
+                    // Outline pixels only: the area's shapes instance owns its
+                    // clicks with exact containment. Inactive, glify skips this
+                    // instance's lookups outright -- a hex grid's every ring was
+                    // scanned on every mousemove only to be ignored -- and a
+                    // border can never shadow a line's click.
+                    this.glLines.active = false;
+                } else {
+                    this._sensitivityOff = trackLineSensitivity(m, this.glLines);
+                }
                 this._flightOff = followFlights(m, () => [this.glLines, this.glArrows]);
 
                 // Decoration wiring runs BEFORE the time attach: its

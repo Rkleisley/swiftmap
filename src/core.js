@@ -151,6 +151,14 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
     // Create custom panes for strict Z-index ordering
     map.createPane("polygonsPane");
     map.getPane("polygonsPane").style.zIndex = "410";
+    // Area outlines draw INSIDE the polygons pane, above every fill and so
+    // below every line. They once rode the lines bucket's canvas, and a line
+    // then wove over and under a hex grid's borders. Leaflet's stylesheet puts
+    // every canvas at z-index 100 (.leaflet-map-pane canvas), the fills' too,
+    // so the outlines' pane sits at 101: above them whatever order the
+    // canvases were built in. At 1 the fill covered its own border.
+    map.createPane("polygonOutlinesPane", map.getPane("polygonsPane"));
+    map.getPane("polygonOutlinesPane").style.zIndex = "101";
     
     map.createPane("polylinesPane");
     map.getPane("polylinesPane").style.zIndex = "420";
@@ -246,7 +254,8 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
         circle_markers: { layer: null, ids: "", meta: "" },
         markers: { layer: null, ids: "", meta: "" },
         polyline: { layer: null, ids: "", meta: "" },
-        polygon: { layer: null, ids: "", meta: "" }
+        polygon: { layer: null, ids: "", meta: "" },
+        outline: { layer: null, ids: "", meta: "" }
     };
 
     // The shared time slider. `timeState` is what rendering reads -- the current tick
@@ -921,18 +930,20 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
         // the bucket's ids. Unchecking one of 25 tracks used to rebuild all 5M
         // points; clicking down the sidebar stacked those rebuilds into a crash.
         const allByType = collectPointLayersAll(layers, groupConfigs);
-        // Area outlines ride the lines bucket: every polygon and circle joins it as
-        // an extra entry whose rings render as weighted LineStrings (the polygon
-        // bucket draws only the fill). Joining unconditionally -- strokeless areas
+        // Area outlines are a bucket of their own: every polygon and circle's
+        // rings render as weighted LineStrings (the polygon bucket draws only the
+        // fill) on the outlines pane inside the polygons pane, so no line ever
+        // draws under a border. Joining unconditionally -- strokeless areas
         // contribute an empty slot -- keeps the bucket's membership independent of
         // style changes, so restyling a border stays a rebuild, never a re-bucket.
-        allByType.polyline = [...allByType.polyline, ...allByType.polygon];
+        allByType.outline = allByType.polygon;
         const bucket = { circle_markers: webglCircleMarkerLayers,
                          markers: webglMarkerLayers,
-                         polyline: [...webglPolylineLayers, ...webglPolygonLayers],
-                         polygon: webglPolygonLayers };
-        const vectorGpuBucket = { polyline: false, polygon: false };
-        for (const type of ["circle_markers", "markers", "polyline", "polygon"]) {
+                         polyline: webglPolylineLayers,
+                         polygon: webglPolygonLayers,
+                         outline: webglPolygonLayers };
+        const vectorGpuBucket = { polyline: false, polygon: false, outline: false };
+        for (const type of ["circle_markers", "markers", "polyline", "polygon", "outline"]) {
             const entries = allByType[type];
             const isPoints = type === "circle_markers" || type === "markers";
             const available = isPoints ? gpuTimeAvailable() : vectorGpuAvailable();
@@ -952,10 +963,12 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
         if (destroyed) return;
         await syncGlLayer("polygon", bucket.polygon, vectorGpuBucket.polygon);
         if (destroyed) return;
+        await syncGlLayer("outline", bucket.outline, vectorGpuBucket.outline);
+        if (destroyed) return;
 
         // Push the current window into the GPU-filtered point buckets: two uniforms
         // and a redraw, which is the entire per-tick cost of the time slider there.
-        for (const type of ["circle_markers", "markers", "polyline", "polygon"]) {
+        for (const type of ["circle_markers", "markers", "polyline", "polygon", "outline"]) {
             const state = glStates[type];
             const handle = state.layer && state.layer._swiftmapTime;
             if (!handle) continue;
