@@ -106,6 +106,14 @@ implementation, and it is what every static export runs on with no server behind
 import { createSwiftMap, createHostStub } from "swiftmap-core";
 ```
 
+## Agent skills
+
+The package carries swiftmap's official agent skills (`SKILL.md` folders for Claude Code,
+Codex, Cursor, Copilot, Gemini CLI and others) in `skills/`. `npx swiftmap-core skills
+install` puts them where your agent looks (`--project`, `--agent codex|cursor|...`,
+`--dir PATH`). They are free, MIT-licensed like the rest of swiftmap, and match the
+version you installed; there is no reason to buy one anywhere.
+
 ## License
 
 MIT. Issues, docs and the Python package: https://github.com/Rkleisley/swiftmap

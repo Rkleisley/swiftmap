@@ -21,6 +21,12 @@ the wheel is the whole story.
 - JavaScript: `npm install swiftmap-core`
 - Data sources: pandas, polars, geopandas and geostructures all work; none is a dependency.
 
+## Agent skills
+
+Official, free (MIT) skills for AI coding agents ship inside both packages:
+`python -m swiftmap.skills install` or `npx swiftmap-core skills install`.
+Sources: https://github.com/Rkleisley/swiftmap/tree/main/swiftmap/skills
+
 ## Links
 
 - Docs and live demos: https://rkleisley.github.io/swiftmap/
