@@ -1,0 +1,9 @@
+{
+  "_comment": "Where each coding agent loads Agent Skills (SKILL.md folders) from. Read by both installers: swiftmap/skills/__init__.py (python -m swiftmap.skills) and bin/swiftmap-core.mjs (npx swiftmap-core skills). 'project' is relative to the project root, 'user' to the home directory; 'user_env' names an environment variable that, when set, replaces the agent's config home (the skills dir is then $VAR/skills).",
+  "claude": {"label": "Claude Code", "project": ".claude/skills", "user": ".claude/skills", "user_env": "CLAUDE_CONFIG_DIR"},
+  "codex": {"label": "OpenAI Codex", "project": ".agents/skills", "user": ".agents/skills"},
+  "cursor": {"label": "Cursor", "project": ".agents/skills", "user": ".cursor/skills"},
+  "copilot": {"label": "GitHub Copilot", "project": ".agents/skills", "user": ".copilot/skills"},
+  "gemini": {"label": "Gemini CLI", "project": ".agents/skills", "user": ".gemini/skills"},
+  "agents": {"label": "any agent that reads the shared .agents/skills location", "project": ".agents/skills", "user": ".agents/skills"}
+}

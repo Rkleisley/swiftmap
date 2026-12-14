@@ -93,5 +93,11 @@ include = ["swiftmap*"]
 # installing the Python package never requires Node: the anywidget bundle in
 # static/, and the Streamlit component -- React, Leaflet, glify, Geoman and CSS
 # bundled whole, so it works with no network -- in streamlit/frontend/.
+# skills/ holds swiftmap's official agent skills (SKILL.md folders) and the agent
+# table both installers read; they ship free in every wheel and sdist, and
+# `python -m swiftmap.skills install` copies them into an agent.
 [tool.setuptools.package-data]
-swiftmap = ["static/*", "streamlit/frontend/*"]
+swiftmap = ["static/*", "streamlit/frontend/*", "skills/**/*"]
+
+[tool.setuptools.exclude-package-data]
+swiftmap = ["skills/**/__pycache__/*", "skills/**/*.pyc"]
