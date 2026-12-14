@@ -42,9 +42,14 @@
     "./react": "./dist/react.js",
     "./swiftmap.css": "./dist/swiftmap.css"
   },
+  "bin": {
+    "swiftmap-core": "./bin/swiftmap-core.mjs"
+  },
   "files": [
     "dist",
-    "src"
+    "src",
+    "bin",
+    "skills"
   ],
   "scripts": {
     "build": "node build.mjs",

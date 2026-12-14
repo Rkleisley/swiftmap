@@ -196,6 +196,27 @@ leave a staging directory whose README is not the npm one.
 `npm run stage:npm` does the assembly alone; `cd npmpkg && npm pack --dry-run` shows
 exactly what would ship.
 
+### Agent skills ship in both packages
+
+swiftmap's official agent skills (SKILL.md folders that teach Claude Code, Codex,
+Cursor and other agents to use swiftmap) are free and MIT, and they ship inside both
+packages so nobody has to buy them anywhere. The single source is
+`swiftmap/skills/<name>/SKILL.md` inside the Python package, so the wheel and sdist
+carry them as package data (`pyproject.toml`); `scripts/stage-npm.mjs` copies the skill
+folders and `agents.json` into the staged npm package's `skills/`, leaving the Python
+installer behind, and refuses to stage if there are none. Any subdirectory with a
+`SKILL.md` is a skill, so adding one needs no code change.
+
+Users install them with `python -m swiftmap.skills install` or
+`npx swiftmap-core skills install` (`bin/swiftmap-core.mjs`); both take
+`--agent claude|codex|cursor|copilot|gemini|agents`, `--project [DIR]`, `--dir PATH` and
+`--force`, read the same agent table in `swiftmap/skills/agents.json`, and write the same
+`.swiftmap-skill` marker, so a reinstall after an upgrade replaces what either one wrote
+while a same-named skill the user made is left alone. `tests/test_skills.py` builds a
+real wheel and checks the skills are in it; `test/tier1-skills.test.mjs` stages the npm
+package, checks `npm pack` would publish them, and drives the installer from the staged
+copy.
+
 ### Testing the JavaScript
 
 ```bash
