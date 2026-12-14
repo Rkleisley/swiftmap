@@ -24,7 +24,7 @@ network the wheel is the whole story.
 
 **[Live demos and a capability gallery →](https://rkleisley.github.io/swiftmap/)** &nbsp;— every map on that page is real: pan it, toggle it, scrub it, and read the six lines that made it.
 
-**Contents** &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Quick start (notebook)](#quick-start-notebook) &nbsp;·&nbsp; [Quick start (Shiny)](#quick-start-shiny) &nbsp;·&nbsp; [What you can plot](#what-you-can-plot) &nbsp;·&nbsp; [Basemaps](#basemaps) &nbsp;·&nbsp; [Imagery](#imagery) &nbsp;·&nbsp; [Styling](#styling) &nbsp;·&nbsp; [Color and size from data](#color-and-size-from-data) &nbsp;·&nbsp; [Density](#density) &nbsp;·&nbsp; [The legend](#the-legend) &nbsp;·&nbsp; [Scale bar](#scale-bar) &nbsp;·&nbsp; [Logo card](#logo-card) &nbsp;·&nbsp; [The sidebar: hierarchy from your data](#the-sidebar-hierarchy-from-your-data) &nbsp;·&nbsp; [Acting on layers after they exist](#acting-on-layers-after-they-exist) &nbsp;·&nbsp; [Drawing & AOIs](#drawing--aois) &nbsp;·&nbsp; [Time layers](#time-layers) &nbsp;·&nbsp; [Popups & Tooltips](#popups--tooltips) &nbsp;·&nbsp; [Labels](#labels) &nbsp;·&nbsp; [React](#react) &nbsp;·&nbsp; [Streamlit](#streamlit) &nbsp;·&nbsp; [Sharing a map: one static file](#sharing-a-map-one-static-file) &nbsp;·&nbsp; [Performance notes](#performance-notes)
+**Contents** &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Quick start (notebook)](#quick-start-notebook) &nbsp;·&nbsp; [Quick start (Shiny)](#quick-start-shiny) &nbsp;·&nbsp; [What you can plot](#what-you-can-plot) &nbsp;·&nbsp; [Basemaps](#basemaps) &nbsp;·&nbsp; [Imagery](#imagery) &nbsp;·&nbsp; [Styling](#styling) &nbsp;·&nbsp; [Color and size from data](#color-and-size-from-data) &nbsp;·&nbsp; [Density](#density) &nbsp;·&nbsp; [The legend](#the-legend) &nbsp;·&nbsp; [Scale bar](#scale-bar) &nbsp;·&nbsp; [Logo card](#logo-card) &nbsp;·&nbsp; [The sidebar: hierarchy from your data](#the-sidebar-hierarchy-from-your-data) &nbsp;·&nbsp; [Acting on layers after they exist](#acting-on-layers-after-they-exist) &nbsp;·&nbsp; [Drawing & AOIs](#drawing--aois) &nbsp;·&nbsp; [Time layers](#time-layers) &nbsp;·&nbsp; [Popups & Tooltips](#popups--tooltips) &nbsp;·&nbsp; [Labels](#labels) &nbsp;·&nbsp; [React](#react) &nbsp;·&nbsp; [Streamlit](#streamlit) &nbsp;·&nbsp; [Sharing a map: one static file](#sharing-a-map-one-static-file) &nbsp;·&nbsp; [Performance notes](#performance-notes) &nbsp;·&nbsp; [Agent skills](#agent-skills-free-official)
 
 ---
 
@@ -681,6 +681,27 @@ state, useful if a view may have missed updates.
 
 Full parameter documentation lives in each method's docstring
 (e.g. `help(Map.add_markers)`).
+
+---
+
+## Agent skills (free, official)
+
+swiftmap ships its own skills for AI coding agents: Claude Code, Codex, Cursor, GitHub
+Copilot, Gemini CLI, and anything else that reads `SKILL.md` folders. They teach an agent
+the authoring API, every input format, each host (Jupyter, Shiny, Streamlit, React), and
+how to stay fast at scale, and every code block in them runs against the release they
+ship with.
+
+```bash
+python -m swiftmap.skills install            # ~/.claude/skills; --project, --agent codex|cursor|..., --dir PATH
+npx swiftmap-core skills install             # same, from npm
+```
+
+**These skills are free and always will be.** They are part of swiftmap, written by the
+project, inside the wheel and the npm package, under the same MIT license as the code.
+You never need to buy a "swiftmap skill" from a marketplace: anything sold as one is a
+copy of what is already in your install, and likely written for a different version.
+The sources live in [`swiftmap/skills/`](https://github.com/Rkleisley/swiftmap/tree/main/swiftmap/skills).
 
 ---
 
