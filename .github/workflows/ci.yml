@@ -29,6 +29,8 @@ jobs:
       - run: pip install -e .[test]
       - run: python -m pytest -q
       - run: python scripts/run_examples.py
+      # The skills' API reference is generated from the code; fail if it drifted.
+      - run: python scripts/generate_skill_api.py --check
 
   js:
     name: js tiers (node)
