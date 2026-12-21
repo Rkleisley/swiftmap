@@ -8,6 +8,7 @@ with a "frontend is not built" warning. The tests that read the source tree can'
 see that (an editable install points back at the checkout), so these build a real
 wheel, install it somewhere else, and check from there.
 """
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -15,14 +16,14 @@ from pathlib import Path
 
 import pytest
 
+from swiftmap import verify
+
 REPO = Path(__file__).resolve().parent.parent
 
 # Every built asset the package loads at runtime, by directory.
 BUNDLE_DIRS = ("swiftmap/static", "swiftmap/streamlit/frontend")
 # The files the runtime looks up by name; a bundle dir that lost one is broken.
-REQUIRED = ("swiftmap/static/widget.js", "swiftmap/static/widget.css",
-            "swiftmap/streamlit/frontend/index.html", "swiftmap/streamlit/frontend/app.js",
-            "swiftmap/streamlit/frontend/app.css")
+REQUIRED = tuple("swiftmap/" + rel for rel in verify.REQUIRED_ASSETS)
 
 
 def _bundle_files():
@@ -66,11 +67,39 @@ def test_the_installed_wheel_finds_its_streamlit_frontend(built_wheel, tmp_path)
     probe = (
         "import sys; sys.path.insert(0, sys.argv[1]);"
         "import swiftmap.streamlit as s;"
-        "print(s.__file__); print(int((s._FRONTEND / 'index.html').is_file()))"
+        "import swiftmap.verify as v;"
+        "print(s.__file__); print(int((s._FRONTEND / 'index.html').is_file()));"
+        "print(len(v.missing_assets()))"
     )
     r = subprocess.run([sys.executable, "-c", probe, str(target)],
                        capture_output=True, text=True, cwd=tmp_path)
     assert r.returncode == 0, r.stderr
-    module_file, found = r.stdout.split()
+    module_file, found, n_missing = r.stdout.split()
     assert module_file.startswith(str(target)), f"imported the checkout, not the wheel: {module_file}"
     assert found == "1", "the installed package has no Streamlit frontend"
+    assert n_missing == "0", "python -m swiftmap.verify would fail on the installed wheel"
+
+
+def test_verify_passes_on_this_tree(capsys):
+    assert verify.main() == 0
+    assert "all built assets present" in capsys.readouterr().out
+
+
+def test_verify_names_what_a_renamed_copy_lost(tmp_path):
+    # A vendored copy under another name that dropped the Streamlit frontend: the
+    # check runs as that package, lists the files, and prints package-data for it.
+    copy = tmp_path / "swiftmap_vendor"
+    shutil.copytree(REPO / "swiftmap", copy,
+                    ignore=shutil.ignore_patterns("__pycache__", "frontend"))
+    r = subprocess.run([sys.executable, "-m", "swiftmap_vendor.verify"],
+                       capture_output=True, text=True, cwd=tmp_path)
+    assert r.returncode == 1
+    assert "streamlit/frontend/index.html" in r.stderr
+    assert "static/widget.js" not in r.stderr
+    assert 'swiftmap_vendor = ["static/*", "streamlit/frontend/*", "skills/**/*"]' in r.stderr
+
+
+def test_verify_snippet_matches_pyproject():
+    # The block verify prints must be the one swiftmap itself ships with.
+    pyproject = (REPO / "pyproject.toml").read_text(encoding="utf-8")
+    assert verify.package_data_snippet("swiftmap") in pyproject

@@ -161,8 +161,10 @@ def st_swiftmap(m, key: Optional[str] = None, height: Optional[str] = None) -> D
             f"The Streamlit component's frontend is missing ({_FRONTEND / 'index.html'} "
             "does not exist). `pip install swiftmap` ships it; if this copy of swiftmap "
             "was vendored or copied into another tree, copy its streamlit/frontend/ and "
-            "static/ directories too, not only the .py files. In a source checkout, run "
-            "`npm run build`. Returning the default events.",
+            "static/ directories too, not only the .py files (`python -m "
+            f"{__package__.rpartition('.')[0] or 'swiftmap'}.verify` lists what is missing "
+            "and the package-data to add). In a source checkout, run `npm run build`. "
+            "Returning the default events.",
             SwiftMapWarning, stacklevel=2)
         return _defaults()
     args = compose_args(m, height)

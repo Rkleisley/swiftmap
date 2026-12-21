@@ -50,6 +50,41 @@ in place, if the receiving side already rewrites files on ingest. The module is
 deliberately self-contained: no other file in the package holds tile data, and
 `swiftmap/layers/basemap.py` is pure resolution logic over it.
 
+## Re-packaging or vendoring swiftmap
+
+A network that rebuilds swiftmap into its own wheel, including under another
+package name (`swiftmap_vendor`, say, with a thin `swiftmap` package on top that
+re-exports it), has to carry swiftmap's built files along with its `.py` files:
+
+| Directory | What breaks without it |
+| --- | --- |
+| `static/` | The widget and `to_html()`: `widget.js` is the whole renderer. |
+| `streamlit/frontend/` | `st_swiftmap` renders blank and warns that the frontend is missing. |
+| `skills/` | `python -m swiftmap.skills install`. |
+
+They are package data, not Python, so setuptools leaves them out unless the
+re-packaging's own `pyproject.toml` lists them. Under the vendored name:
+
+```toml
+[tool.setuptools.package-data]
+swiftmap_vendor = ["static/*", "streamlit/frontend/*", "skills/**/*"]
+```
+
+Then check the installed result, not the tree you built from:
+
+```bash
+pip install dist/<your-wheel>.whl
+python -m swiftmap_vendor.verify
+```
+
+`verify` checks whichever copy runs it, so it works under any package name. It
+exits 1 when a file is missing and prints the `package-data` block for that name.
+Run it in the network's CI after the wheel builds.
+
+Tile facts (default basemaps, provider URLs, WMS services) don't need a copy:
+Route 1 above changes them from a small module of the network's own, and the
+stock wheel ships unchanged.
+
 ## What the registry holds
 
 | Attribute | What it is |
