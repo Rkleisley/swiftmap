@@ -56,8 +56,16 @@ def _load_esm():
     """
     bundle = _STATIC_DIR / "widget.js"
     if not bundle.exists():
+        # Two ways to get here: a source checkout never built, or a re-packaged copy
+        # (vendored under another name, rebuilt into a network's own wheel) whose
+        # pyproject left the built files out. The package can't import in the second
+        # case, so point at verify.py by path: it needs nothing but the stdlib.
+        verify = _STATIC_DIR.parent / "verify.py"
         raise FileNotFoundError(
             f"swiftmap's JavaScript bundle is missing at {bundle}.\n"
-            "It is a build artifact -- run `npm install && npm run build` in the repo root."
+            "In a source checkout it is a build artifact: run `npm install && npm run build` "
+            "in the repo root.\n"
+            "In a re-packaged or vendored copy, its wheel dropped the built files: run "
+            f"`python {verify}` to list what is missing and the package-data to add."
         )
     return bundle.read_text(encoding="utf-8")

@@ -6,13 +6,16 @@ bundle (static/), the Streamlit component (streamlit/frontend/), and the agent s
 (skills/). A wheel from PyPI or `npm run wheel` carries all of them. A copy that is
 re-packaged -- vendored under another name, or rebuilt into a network's own wheel --
 keeps them only if its own pyproject.toml lists them as package data. When it
-doesn't, everything still imports, and then st_swiftmap renders blank and
-Map().to_html() raises.
+doesn't, a copy without streamlit/frontend/ imports and then st_swiftmap renders
+blank; a copy without static/ can't import at all, because Map loads the widget
+bundle when its class is defined.
 
-Everything here is relative to this file, so it checks whichever copy runs it:
+Everything here is relative to this file and uses only the standard library, so it
+checks whichever copy runs it, and runs by path when the package won't import:
 
-    python -m swiftmap.verify               # this install
-    python -m swiftmap_vendor.verify        # a vendored copy, under its own name
+    python -m swiftmap.verify                          # this install
+    python -m swiftmap_vendor.verify                   # a vendored copy, under its own name
+    python /path/to/site-packages/swiftmap_vendor/verify.py   # one that won't import
 
 It exits 1 and prints the package-data block the re-packaging needs when anything is
 missing. Run it against the installed result, not the source tree you built from:
@@ -53,6 +56,7 @@ def package_data_snippet(package: str) -> str:
 
 
 def main(argv=None) -> int:
+    # Run by path, there is no __package__; the directory is the package name.
     package = __package__ or ROOT.name
     missing = missing_assets()
     if not missing:

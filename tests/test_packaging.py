@@ -75,7 +75,9 @@ def test_the_installed_wheel_finds_its_streamlit_frontend(built_wheel, tmp_path)
                        capture_output=True, text=True, cwd=tmp_path)
     assert r.returncode == 0, r.stderr
     module_file, found, n_missing = r.stdout.split()
-    assert module_file.startswith(str(target)), f"imported the checkout, not the wheel: {module_file}"
+    # resolve() both sides: Windows temp dirs can come back in 8.3 short form.
+    assert Path(module_file).resolve().is_relative_to(target.resolve()), \
+        f"imported the checkout, not the wheel: {module_file}"
     assert found == "1", "the installed package has no Streamlit frontend"
     assert n_missing == "0", "python -m swiftmap.verify would fail on the installed wheel"
 
@@ -99,7 +101,34 @@ def test_verify_names_what_a_renamed_copy_lost(tmp_path):
     assert 'swiftmap_vendor = ["static/*", "streamlit/frontend/*", "skills/**/*"]' in r.stderr
 
 
+def test_verify_runs_by_path_when_the_copy_cannot_import(tmp_path):
+    # The worst broken copy: static/ gone, so importing the package raises. Its
+    # error names verify.py by path, and verify.py runs without the package.
+    copy = tmp_path / "swiftmap_vendor"
+    shutil.copytree(REPO / "swiftmap", copy, ignore=shutil.ignore_patterns("__pycache__", "static"))
+    r = subprocess.run([sys.executable, "-c", "import swiftmap_vendor"],
+                       capture_output=True, text=True, cwd=tmp_path)
+    assert r.returncode != 0
+    verify_py = copy / "verify.py"
+    assert str(verify_py) in r.stderr, r.stderr[-600:]
+    r = subprocess.run([sys.executable, str(verify_py)], capture_output=True, text=True,
+                       cwd=tmp_path)
+    assert r.returncode == 1
+    assert "static/widget.js" in r.stderr and "static/widget.css" in r.stderr
+    assert "streamlit/frontend/index.html" not in r.stderr
+    assert 'swiftmap_vendor = ["static/*", "streamlit/frontend/*", "skills/**/*"]' in r.stderr
+
+
 def test_verify_snippet_matches_pyproject():
     # The block verify prints must be the one swiftmap itself ships with.
     pyproject = (REPO / "pyproject.toml").read_text(encoding="utf-8")
     assert verify.package_data_snippet("swiftmap") in pyproject
+
+
+def test_every_package_data_dir_has_a_required_asset():
+    # A new shipped directory (added to pyproject and PACKAGE_DATA) must also name
+    # the file the runtime opens in it, or a copy that lost it would pass verify.
+    for glob in verify.PACKAGE_DATA:
+        d = glob.split("*")[0].rstrip("/")
+        assert any(rel.startswith(d + "/") for rel in verify.REQUIRED_ASSETS), \
+            f"{glob} ships but no file under {d}/ is in verify.REQUIRED_ASSETS"

@@ -81,6 +81,17 @@ python -m swiftmap_vendor.verify
 exits 1 when a file is missing and prints the `package-data` block for that name.
 Run it in the network's CI after the wheel builds.
 
+A copy that lost `static/` can't be imported at all, so `python -m` can't reach
+`verify` either. Its import error names the file instead; run it by path, which
+needs only the standard library:
+
+```bash
+python /path/to/site-packages/swiftmap_vendor/verify.py
+```
+
+When a swiftmap release adds a shipped directory, `verify`'s list and the table
+above gain it in the same release, so re-run `verify` after each upgrade.
+
 Tile facts (default basemaps, provider URLs, WMS services) don't need a copy:
 Route 1 above changes them from a small module of the network's own, and the
 stock wheel ships unchanged.
