@@ -7,7 +7,6 @@ agent that reads SKILL.md folders, and installed/updated/removed safely by
 """
 
 import re
-import shutil
 import subprocess
 import sys
 import zipfile
@@ -135,25 +134,9 @@ def test_module_entry_point(tmp_path):
     assert _installed(tmp_path) == skills.available()
 
 
-def test_built_wheel_contains_skills(tmp_path):
-    # The real build, with build isolation, so it uses pyproject's own setuptools
-    # pin and package-data rules exactly as `npm run wheel` does. It builds from a
-    # clean copy: setuptools reuses a stale build/ dir, which would hide a broken rule.
-    src = tmp_path / "src"
-    shutil.copytree(REPO, src, ignore=shutil.ignore_patterns(
-        ".git", "node_modules", "docs", "build", "dist", "pydist", "npmpkg", "*.egg-info",
-        "__pycache__", "*.pyc", "test", "examples"))
-    out = tmp_path / "out"
-    r = subprocess.run(
-        [sys.executable, "-m", "pip", "wheel", "--no-deps", "-q", "-w", str(out), str(src)],
-        capture_output=True, text=True,
-    )
-    if r.returncode != 0:
-        if re.search(r"Could not find a version|NewConnectionError|ProxyError|"
-                     r"Network is unreachable|Temporary failure in name resolution", r.stderr):
-            pytest.skip("building a wheel needs setuptools from an index: " + r.stderr[-200:])
-        pytest.fail(r.stderr)
-    (wheel,) = out.glob("swiftmap-*.whl")
+def test_built_wheel_contains_skills(built_wheel):
+    # The wheel itself is built once per session by the conftest fixture.
+    wheel = built_wheel
     names = set(zipfile.ZipFile(wheel).namelist())
     assert "swiftmap/skills/__init__.py" in names
     assert "swiftmap/skills/__main__.py" in names

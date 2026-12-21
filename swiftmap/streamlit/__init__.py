@@ -154,10 +154,15 @@ def st_swiftmap(m, key: Optional[str] = None, height: Optional[str] = None) -> D
             SwiftMapWarning, stacklevel=2)
         return _defaults()
     if not (_FRONTEND / "index.html").exists():
+        # Every published wheel and sdist carries the frontend (tests/test_packaging.py
+        # holds that), so a missing one almost always means a copy of the package that
+        # kept the .py files and dropped the built assets beside them.
         warnings.warn(
-            f"The Streamlit component's frontend is not built ({_FRONTEND}): run "
-            "`npm run build` in a source checkout, or install the wheel. Returning the "
-            "default events.",
+            f"The Streamlit component's frontend is missing ({_FRONTEND / 'index.html'} "
+            "does not exist). `pip install swiftmap` ships it; if this copy of swiftmap "
+            "was vendored or copied into another tree, copy its streamlit/frontend/ and "
+            "static/ directories too, not only the .py files. In a source checkout, run "
+            "`npm run build`. Returning the default events.",
             SwiftMapWarning, stacklevel=2)
         return _defaults()
     args = compose_args(m, height)

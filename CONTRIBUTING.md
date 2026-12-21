@@ -213,7 +213,9 @@ Users install them with `python -m swiftmap.skills install` or
 `--force`, read the same agent table in `swiftmap/skills/agents.json`, and write the same
 `.swiftmap-skill` marker, so a reinstall after an upgrade replaces what either one wrote
 while a same-named skill the user made is left alone. `tests/test_skills.py` builds a
-real wheel and checks the skills are in it; `test/tier1-skills.test.mjs` stages the npm
+real wheel and checks the skills are in it (`tests/test_packaging.py` does the same for
+`static/` and `streamlit/frontend/`, byte for byte, and installs the wheel to check the
+Streamlit frontend resolves from the installed location); `test/tier1-skills.test.mjs` stages the npm
 package, checks `npm pack` would publish them, and drives the installer from the staged
 copy.
 
