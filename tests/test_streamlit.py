@@ -115,6 +115,16 @@ def test_without_streamlit_it_warns_and_returns_the_defaults(monkeypatch):
     assert tuple(events) == EVENT_KEYS
 
 
+def test_a_copy_without_the_frontend_warns_and_returns_the_defaults(monkeypatch, tmp_path):
+    # What a vendored copy that kept only the .py files sees: a named, actionable
+    # warning rather than a blank component.
+    pytest.importorskip("streamlit")
+    monkeypatch.setattr(st_mod, "_FRONTEND", tmp_path / "frontend")
+    with pytest.warns(SwiftMapWarning, match="frontend is missing.*vendored"):
+        events = st_swiftmap(small_map())
+    assert events == st_mod._defaults()
+
+
 def test_the_built_frontend_ships_inside_the_package():
     # Bundled whole -- Leaflet, glify, Geoman, CSS -- so the component is the one
     # stack that needs no network. package-data in pyproject.toml carries it.
