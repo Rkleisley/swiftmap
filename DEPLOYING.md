@@ -60,6 +60,7 @@ re-exports it), has to carry swiftmap's built files along with its `.py` files:
 | --- | --- |
 | `static/` | The widget and `to_html()`: `widget.js` is the whole renderer. |
 | `streamlit/frontend/` | `st_swiftmap` renders blank and warns that the frontend is missing. |
+| `streamlit/bridge/` | `st_swiftmap_html` has no listener page, so the export's clicks and drawings never reach Python. |
 | `skills/` | `python -m swiftmap.skills install`. |
 
 They are package data, not Python, so setuptools leaves them out unless the
@@ -67,7 +68,7 @@ re-packaging's own `pyproject.toml` lists them. Under the vendored name:
 
 ```toml
 [tool.setuptools.package-data]
-swiftmap_vendor = ["static/*", "streamlit/frontend/*", "skills/**/*"]
+swiftmap_vendor = ["static/*", "streamlit/frontend/*", "streamlit/bridge/*", "skills/**/*"]
 ```
 
 Then check the installed result, not the tree you built from:

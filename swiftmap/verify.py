@@ -36,11 +36,12 @@ REQUIRED_ASSETS = (
     "streamlit/frontend/index.html",
     "streamlit/frontend/app.js",
     "streamlit/frontend/app.css",
+    "streamlit/bridge/index.html",
     "skills/agents.json",
 )
 
 # The package-data globs that carry them; the same as swiftmap's own pyproject.toml.
-PACKAGE_DATA = ("static/*", "streamlit/frontend/*", "skills/**/*")
+PACKAGE_DATA = ("static/*", "streamlit/frontend/*", "streamlit/bridge/*", "skills/**/*")
 
 
 def missing_assets(root: Path = ROOT) -> List[str]:
