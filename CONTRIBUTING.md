@@ -90,6 +90,7 @@ npm run build        # or: npm run build:watch
 | `dist/react.js` | `swiftmap-core/react` — the `<SwiftMap>` component; react and the rendering libraries are peer dependencies |
 | `examples/react/dist/` | the React example app, bundled whole (gitignored); tier 3 drives it |
 | `swiftmap/streamlit/frontend/` | the Streamlit component — the React host under Streamlit's protocol, bundled whole with React, Leaflet, glify, Geoman and CSS; shipped in the wheel and committed like `static/` |
+| `swiftmap/streamlit/bridge/` | `st_swiftmap_html`'s listener page — **hand-written, not built** (see below); shipped in the wheel as package data |
 
 One shipped non-Python file is NOT a build output: `swiftmap/streamlit/bridge/index.html`,
 the hand-written listener behind `st_swiftmap_html` (Streamlit's component protocol plus
