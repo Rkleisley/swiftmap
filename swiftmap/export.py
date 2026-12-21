@@ -8,7 +8,7 @@ widget bundle driven by a stubbed model renders everything -- WebGL layers, the
 sidebar, time playback -- entirely client-side. An export is that pattern with the
 map's actual state baked in: the layer configs as JSON, every coordinate/time/style
 buffer base64-encoded, the bundle and its CSS inlined, and a model stub whose
-write-backs go nowhere.
+write-backs stay in the page unless `bridge=` posts them out (see `to_html`).
 
 `to_html()` returns the document as a string -- the static Streamlit embed,
 `st.components.v1.html(m.to_html(), height=600)` -- and `save()` writes it to disk.
@@ -48,18 +48,75 @@ const {{ default: widget, createHostStub, decodeBase64Buffers }} = await import(
 // The bundle's own decoder (src/transport.js): the Streamlit component decodes
 // the same encoding with the same function.
 Object.assign(state.coordinate_buffers, decodeBase64Buffers(BUFFERS));
-// The host: the bundle's own reference stub (src/host.js), going nowhere -- reads
-// come from the baked state, writes update it locally, sends vanish. The same
+// The host: the bundle's own reference stub (src/host.js), no kernel behind it --
+// reads come from the baked state, writes update it locally (and fire its live
+// `change:<key>` listeners), sends reach only the hook below. The same
 // five methods every embedding drives the core with; an export is one with no
 // kernel behind it.
-const model = createHostStub(state);
+// Sidebar toggles leave through send(); the bridge (below, when asked for) keeps them.
+const toggles = {{}};
+const model = createHostStub(state, {{
+  onSend(content) {{
+    for (const op of (content && content.kind === "swiftmap_write" && content.ops) || []) {{
+      if (op.op === "set" && op.fields && "visible" in op.fields) toggles[op.id] = op.fields.visible;
+    }}
+    if (window.__swiftmapBridge) window.__swiftmapBridge();
+  }},
+}});
 window.__model = model;   // console access for whoever opens the file
+{bridge}
 await widget.render({{ model, el: document.getElementById("swiftmap") }});
 window.__ready = true;
 </script>
 </body>
 </html>
 """
+
+
+# The opt-in event bridge: `to_html(bridge=True)`. The stub's on() is live (set()
+# fires `change:<key>` synchronously), so the bridge subscribes to every key the core
+# writes back and posts one snapshot per interaction to the embedding page:
+#
+#     {"type": "swiftmap:events", "version": 1, "id": <bridge id>, "events": {...}}
+#
+# `events` holds exactly the keys and defaults `st_swiftmap` returns (EVENT_KEYS in
+# swiftmap.streamlit). A click sets four keys in a row, so posts are coalesced to one
+# per task and skipped when nothing changed. One post also goes out once the map is
+# up, so the listener has the opening state. That message shape is the contract;
+# `swiftmap.streamlit.st_swiftmap_html` is one listener for it.
+_BRIDGE = """const BRIDGE = {config_json};
+const EVENT_DEFAULTS = {{
+  clicked_layer_id: "", selected_index: -1, clicked_latlng: null, click_seq: 0,
+  drawings: [], draw_seq: 0, center: null, zoom: null, time_current: null,
+  layer_visibility: {{}},
+}};
+let lastSent = null, queued = false;
+const snapshot = () => {{
+  const events = {{ ...EVENT_DEFAULTS, layer_visibility: {{ ...toggles }} }};
+  for (const key of Object.keys(EVENT_DEFAULTS)) {{
+    if (key === "layer_visibility") continue;
+    const value = model.get(key);
+    if (value !== undefined) events[key] = value;
+  }}
+  return events;
+}};
+const flush = () => {{
+  queued = false;
+  const events = snapshot();
+  const text = JSON.stringify(events);
+  if (text === lastSent) return;
+  lastSent = text;
+  const target = BRIDGE.target === "top" ? window.top : window.parent;
+  if (!target || target === window) return;   // opened on its own: nobody to tell
+  target.postMessage({{ type: "swiftmap:events", version: 1, id: BRIDGE.id, events }},
+                     BRIDGE.origin);
+}};
+window.__swiftmapBridge = () => {{
+  if (!queued) {{ queued = true; setTimeout(flush, 0); }}
+}};
+for (const key of Object.keys(EVENT_DEFAULTS)) model.on("change:" + key, window.__swiftmapBridge);
+// The opening snapshot, once the first render has settled.
+setTimeout(window.__swiftmapBridge, 0);"""
 
 
 # The state the frontend reads, as the live widget syncs it. One list, so the
@@ -90,7 +147,29 @@ def encode_buffers(m) -> dict:
             for key, raw in m.coordinate_buffers.items()}
 
 
-def to_html(self, title: str = "SwiftMap") -> str:
+def _bridge_script(bridge: Any) -> str:
+    """The bridge's JS for `to_html(bridge=...)`, or "" when it is off."""
+    if not bridge:
+        return ""
+    config = {"target": "parent", "origin": "*", "id": ""}
+    if bridge is True or bridge in ("parent", "top"):
+        config["target"] = "parent" if bridge is True else bridge
+    elif isinstance(bridge, dict):
+        unknown = set(bridge) - set(config)
+        if unknown:
+            raise ValueError(f"to_html(bridge=...): unknown keys {sorted(unknown)}; "
+                             f"expected {sorted(config)}")
+        config.update({k: str(v) for k, v in bridge.items()})
+        if config["target"] not in ("parent", "top"):
+            raise ValueError("to_html(bridge=...): target is 'parent' or 'top', "
+                             f"not {config['target']!r}")
+    else:
+        raise ValueError("to_html(bridge=...) takes True, 'parent', 'top', or a dict "
+                         f"with target/origin/id; got {bridge!r}")
+    return _BRIDGE.format(config_json=_script_safe(json.dumps(config)))
+
+
+def to_html(self, title: str = "SwiftMap", bridge: Any = False) -> str:
     """
     Renders the map as one self-contained HTML document, returned as a string.
 
@@ -102,11 +181,34 @@ def to_html(self, title: str = "SwiftMap") -> str:
     whatever servers the map's basemap configs name). Time playback and the
     sidebar work fully client-side.
 
+    Interaction state stays in the page unless `bridge` is set. With it, every click,
+    draw, pan, slider move and sidebar toggle is posted to the embedding window as
+
+        {"type": "swiftmap:events", "version": 1, "id": ..., "events": {...}}
+
+    where `events` has the same keys and defaults `st_swiftmap` returns
+    (clicked_layer_id, selected_index, clicked_latlng, click_seq, drawings,
+    draw_seq, center, zoom, time_current, layer_visibility).
+
+    Parameters
+    ----------
+    title : str
+        The document's <title>.
+    bridge : bool, str or dict, default False
+        True (or "parent") posts to `window.parent`; "top" posts to `window.top`,
+        for a listener that sits in a different frame. A dict sets any of
+        `target` ("parent"/"top"), `origin` (postMessage's targetOrigin, default
+        "*"; name the embedding page's origin to keep the events to it) and `id`
+        (echoed in every message, to tell several maps apart).
+
     For a static Streamlit embed: `st.components.v1.html(m.to_html(), height=600)`;
-    for a bidirectional map in Streamlit, `swiftmap.streamlit.st_swiftmap`.
+    for the export with its events returned to Python,
+    `swiftmap.streamlit.st_swiftmap_html`; for the bundled bidirectional component,
+    `swiftmap.streamlit.st_swiftmap`.
     """
     return _TEMPLATE.format(
         title=title,
+        bridge=_bridge_script(bridge),
         css=_widget_css_path().read_text(encoding="utf-8"),
         state_json=_script_safe(json.dumps(compose_state(self), default=str)),
         buffers_json=_script_safe(json.dumps(encode_buffers(self))),
@@ -114,15 +216,17 @@ def to_html(self, title: str = "SwiftMap") -> str:
     )
 
 
-def save(self, path: Any, title: Optional[str] = None) -> "Map":
+def save(self, path: Any, title: Optional[str] = None, bridge: Any = False) -> "Map":
     """
     Writes the map to `path` as a self-contained static HTML file.
 
     The folium-shaped sharing story: hand the file to anyone and it opens in a
-    browser with no server behind it. See `to_html` for what rides inside.
+    browser with no server behind it. See `to_html` for what rides inside, and for
+    `bridge`, which posts the viewer's clicks and drawings to an embedding page.
 
     >>> m.save("map.html")
     """
     path = Path(path)
-    path.write_text(to_html(self, title=title or path.stem), encoding="utf-8")
+    path.write_text(to_html(self, title=title or path.stem, bridge=bridge),
+                    encoding="utf-8")
     return self

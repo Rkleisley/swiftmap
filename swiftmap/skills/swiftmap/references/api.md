@@ -114,9 +114,9 @@ Full parameter docs: `help(Map.<method>)`. Every `add_*` and `configure_*` retur
   Manually triggers a map state synchronization and forces a WebGL re-render on the frontend.
 - `m.resync()`  
   Pushes the complete map state to the client, replacing whatever it currently holds.
-- `m.to_html(title: str = 'SwiftMap') -> str`  
+- `m.to_html(title: str = 'SwiftMap', bridge: Any = False) -> str`  
   Renders the map as one self-contained HTML document, returned as a string.
-- `m.save(path: Any, title: Optional[str] = None)`  
+- `m.save(path: Any, title: Optional[str] = None, bridge: Any = False)`  
   Writes the map to `path` as a self-contained static HTML file.
 
 ## Synced traits

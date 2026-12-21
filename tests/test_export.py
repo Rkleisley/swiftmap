@@ -51,3 +51,46 @@ def test_save_writes_the_file_and_chains(tmp_path):
     text = out.read_text(encoding="utf-8")
     assert text.startswith("<!doctype html>")
     assert "<title>picture</title>" in text, "the filename is the default title"
+
+
+def test_the_bridge_is_opt_in():
+    # A plain export keeps its interaction in the page; nothing is posted anywhere.
+    plain = small_map().to_html()
+    assert "swiftmap:events" not in plain
+    assert "postMessage" not in plain.split("const widgetSrc", 1)[0]
+
+
+def test_the_bridge_posts_the_st_swiftmap_event_keys():
+    from swiftmap.streamlit import EVENT_KEYS
+    html = small_map().to_html(bridge=True)
+    head = html.split("const widgetSrc", 1)[0] + html.split("const widgetSrc", 1)[1][-6000:]
+    assert 'type: "swiftmap:events"' in head
+    for key in EVENT_KEYS:
+        assert f"{key}:" in head, f"the bridge reports {key}, like st_swiftmap"
+    assert '"target": "parent"' in html and '"origin": "*"' in html
+
+
+def test_bridge_options():
+    html = small_map().to_html(bridge={"target": "top", "origin": "https://app.example",
+                                       "id": "map-1"})
+    assert '"target": "top"' in html and '"origin": "https://app.example"' in html
+    assert '"id": "map-1"' in html
+    assert '"target": "top"' in small_map().to_html(bridge="top")
+    with pytest.raises(ValueError, match="target"):
+        small_map().to_html(bridge={"target": "opener"})
+    with pytest.raises(ValueError, match="unknown keys"):
+        small_map().to_html(bridge={"targetOrigin": "*"})
+    with pytest.raises(ValueError):
+        small_map().to_html(bridge="sideways")
+
+
+def test_save_passes_the_bridge_through(tmp_path):
+    out = tmp_path / "bridged.html"
+    small_map().save(out, bridge=True)
+    assert "swiftmap:events" in out.read_text(encoding="utf-8")
+
+
+def test_the_bridge_cannot_close_the_script_tag():
+    html = small_map().to_html(bridge={"id": "</script><b>"})
+    body = html.split("<script type=\"module\">", 1)[1]
+    assert body.count("</script>") == 1

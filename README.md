@@ -633,6 +633,20 @@ and the export do — no stack needs a network. `pip install swiftmap[streamlit]
 `st.components.v1.html(m.to_html())` remains the static, no-interaction embed.
 `examples/streamlit/app.py` is the working app.
 
+`st_swiftmap_html(m)` returns the same dict through the static export instead: the map
+is `m.to_html(bridge=True)` in an iframe, and a small hand-written listener component
+(no build step) hands its clicks and drawings back to Python. Only clicks, drawings, the
+time slider and layer toggles rerun the script; pass `rerun_on_view=True` for pans too.
+
+```python
+from swiftmap.streamlit import st_swiftmap_html
+
+events = st_swiftmap_html(build(), key="map")
+if events["click_seq"]:
+    row = events["selected_index"]       # index into the clicked layer's data
+aoi = events["drawings"]                 # GeoJSON features the viewer drew
+```
+
 ## Sharing a map: one static file
 
 ```python
@@ -654,7 +668,19 @@ import streamlit.components.v1 as components
 components.html(m.to_html(), height=600)
 ```
 
-Interaction in an export stays in the file — there is no Python behind it to sync back to.
+Interaction in an export stays in the file unless you ask for it: `to_html(bridge=True)`
+(or `save(path, bridge=True)`) posts each click, drawing, pan, slider move and layer
+toggle to the embedding page as
+
+```js
+{ type: "swiftmap:events", version: 1, id: "", events: {
+    clicked_layer_id, selected_index, clicked_latlng, click_seq,
+    drawings, draw_seq, center, zoom, time_current, layer_visibility } }
+```
+
+— the same keys `st_swiftmap` returns. It posts to `window.parent` by default;
+`bridge="top"` posts to `window.top`, and `bridge={"origin": "https://your.app", "id": "map-1"}`
+restricts who receives it and tags several maps apart.
 
 ---
 

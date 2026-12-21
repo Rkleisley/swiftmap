@@ -363,6 +363,71 @@ suite("a static export renders without any backend", async () => {
     }
 });
 
+suite("an export with bridge=True posts clicks and drawings to its embedding page", async () => {
+    // to_html(bridge=True) is the sanctioned way out of an export: the stub's on()
+    // is live, so the bridge subscribes to the keys the core writes back and posts
+    // one {type: "swiftmap:events"} snapshot per interaction to window.parent.
+    // A wrapper page frames the real Python-generated export and records them.
+    const { execSync } = await import("node:child_process");
+    const { unlink, writeFile } = await import("node:fs/promises");
+    const exported = join(ROOT, "test", "fixtures", "static-export-bridge.html");
+    const wrapper = join(ROOT, "test", "fixtures", "static-export-bridge-host.html");
+    execSync(`python -c "import swiftmap; m = swiftmap.Map(show_logo=False, show_draw=True); `
+        + `m.add_circle_markers({'lat': [40.0, 40.1], 'lon': [-3.7, -3.6]}, name='Sites'); `
+        + `m.save(r'${exported}', bridge=True)"`, { cwd: ROOT, stdio: "pipe" });
+    await writeFile(wrapper, `<!doctype html><body style="margin:0">
+<iframe id="map" src="static-export-bridge.html" style="width:800px;height:600px;border:0"></iframe>
+<script>
+window.posts = [];
+addEventListener("message", e => {
+    if (e.source !== document.getElementById("map").contentWindow) return;
+    window.posts.push(e.data);
+    window.__ready = true;   // the opening snapshot: the map is up
+});
+</script></body>`);
+    try {
+        await withPage(async (page, errors) => {
+            const frame = page.frames().find(f => f.url().endsWith("static-export-bridge.html"));
+            await frame.waitForSelector(".leaflet-points-pane canvas", { timeout: 20000 });
+            await page.waitForTimeout(600);
+            const posts = () => page.evaluate(() => window.posts);
+            const opening = (await posts()).at(-1);
+            assert.equal(opening.type, "swiftmap:events");
+            assert.equal(opening.version, 1);
+            assert.deepEqual(Object.keys(opening.events),
+                ["clicked_layer_id", "selected_index", "clicked_latlng", "click_seq",
+                 "drawings", "draw_seq", "center", "zoom", "time_current", "layer_visibility"],
+                "the same keys st_swiftmap returns");
+            assert.equal(opening.events.click_seq, 0);
+
+            // An empty-map click writes four keys; the bridge posts them as ONE message.
+            const before = (await posts()).length;
+            await page.mouse.click(650, 520);   // open map, clear of the controls and the points
+            await page.waitForTimeout(500);
+            const after = await posts();
+            assert.equal(after.length - before, 1, "one post per click, not one per key");
+            const click = after.at(-1).events;
+            assert.equal(click.click_seq, 1);
+            assert.equal(click.clicked_layer_id, "");
+            assert.ok(Array.isArray(click.clicked_latlng), "the click's latlng rides along");
+
+            // A drawn rectangle arrives as GeoJSON with draw_seq bumped.
+            await frame.click(".leaflet-pm-icon-rectangle");
+            await page.mouse.click(300, 200);
+            await page.mouse.click(450, 350);
+            await page.waitForTimeout(500);
+            const drawn = (await posts()).at(-1).events;
+            assert.equal(drawn.draw_seq, 1);
+            assert.equal(drawn.drawings.length, 1);
+            assert.equal(drawn.drawings[0].geometry.type, "Polygon");
+            assert.deepEqual(errors, []);
+        }, "static-export-bridge-host.html", null);
+    } finally {
+        await unlink(exported).catch(() => {});
+        await unlink(wrapper).catch(() => {});
+    }
+});
+
 suite("an explicit height sizes the container and drops the 400px floor", async () => {
     await withPage(async page => {
         const probe = () => page.evaluate(() => {
