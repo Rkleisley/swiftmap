@@ -399,6 +399,8 @@ addEventListener("message", e => {
                  "drawings", "draw_seq", "center", "zoom", "time_current", "layer_visibility"],
                 "the same keys st_swiftmap returns");
             assert.equal(opening.events.click_seq, 0);
+            assert.equal(opening.events.time_current, null,
+                "a map with no time axis reports null, like st_swiftmap");
 
             // An empty-map click writes four keys; the bridge posts them as ONE message.
             const before = (await posts()).length;
@@ -410,6 +412,50 @@ addEventListener("message", e => {
             assert.equal(click.click_seq, 1);
             assert.equal(click.clicked_layer_id, "");
             assert.ok(Array.isArray(click.clicked_latlng), "the click's latlng rides along");
+
+            // A click on a point names its layer and its row. The frame sits at the
+            // page's origin, so Web Mercator from the reported view gives its pixel.
+            const { center, zoom } = click;
+            const proj = (lat, lng) => {
+                const size = 256 * 2 ** zoom, s = Math.sin(lat * Math.PI / 180);
+                return [(lng + 180) / 360 * size,
+                        (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * size];
+            };
+            const rect = await frame.evaluate(() => {
+                const r = document.querySelector(".leaflet-container").getBoundingClientRect();
+                return { x: r.left, y: r.top, w: r.width, h: r.height };
+            });
+            const [cx, cy] = proj(center[0], center[1]);
+            const [px, py] = proj(40.1, -3.6);
+            await page.mouse.click(rect.x + rect.w / 2 + px - cx, rect.y + rect.h / 2 + py - cy);
+            await page.waitForTimeout(500);
+            const hit = (await posts()).at(-1).events;
+            assert.equal(hit.click_seq, 2);
+            assert.ok(hit.clicked_layer_id, "the clicked layer's id rides along");
+            assert.equal(hit.selected_index, 1, "the second row of the layer's data");
+            assert.deepEqual(hit.clicked_latlng, [40.1, -3.6]);
+
+            // A sidebar toggle leaves through send(), and arrives as layer_visibility.
+            await frame.evaluate(() => {
+                const box = [...document.querySelectorAll(".swiftmap-sidebar input")]
+                    .find(i => i.checked && (i.closest("label, li, div") || {}).textContent
+                        .includes("Sites"));
+                box.checked = false;
+                box.dispatchEvent(new Event("change"));
+            });
+            await page.waitForTimeout(500);
+            const toggled = (await posts()).at(-1).events;
+            assert.deepEqual(Object.values(toggled.layer_visibility), [false],
+                `one layer hidden, got ${JSON.stringify(toggled.layer_visibility)}`);
+            assert.equal(toggled.layer_visibility[hit.clicked_layer_id], false);
+            await frame.evaluate(() => {
+                const box = [...document.querySelectorAll(".swiftmap-sidebar input")]
+                    .find(i => !i.checked && (i.closest("label, li, div") || {}).textContent
+                        .includes("Sites"));
+                box.checked = true;
+                box.dispatchEvent(new Event("change"));
+            });
+            await page.waitForTimeout(500);
 
             // A drawn rectangle arrives as GeoJSON with draw_seq bumped.
             await frame.click(".leaflet-pm-icon-rectangle");
@@ -425,6 +471,81 @@ addEventListener("message", e => {
     } finally {
         await unlink(exported).catch(() => {});
         await unlink(wrapper).catch(() => {});
+    }
+});
+
+suite("st_swiftmap_html's listener turns bridge posts into component values", async () => {
+    // swiftmap/streamlit/bridge/index.html, driven by a stand-in for Streamlit's
+    // parent: it answers componentReady with a render, and records every value.
+    const { execSync } = await import("node:child_process");
+    const { unlink, writeFile } = await import("node:fs/promises");
+    const exported = join(ROOT, "test", "fixtures", "listener-export.html");
+    const parent = join(ROOT, "test", "fixtures", "listener-parent.html");
+    execSync(`python -c "import swiftmap; m = swiftmap.Map(show_logo=False); `
+        + `m.add_circle_markers({'lat': [40.0, 40.1], 'lon': [-3.7, -3.6]}, name='Sites'); `
+        + `m.save(r'${exported}', bridge=True)"`, { cwd: ROOT, stdio: "pipe" });
+    await writeFile(parent, `<!doctype html><body style="margin:0">
+<iframe id="c" style="width:800px;height:600px;border:0"></iframe>
+<script>
+window.values = []; window.heights = [];
+const frame = document.getElementById("c");
+window.render = async (fingerprint) => {
+    const html = await (await fetch("listener-export.html")).text();
+    frame.contentWindow.postMessage({ type: "streamlit:render", args: {
+        html, fingerprint, height: 520,
+        report_keys: ["click_seq", "draw_seq", "time_current", "layer_visibility"] } }, "*");
+};
+addEventListener("message", e => {
+    const d = e.data || {};
+    if (!d.isStreamlitMessage) return;
+    if (d.type === "streamlit:componentReady") window.render("fp-1");
+    if (d.type === "streamlit:setFrameHeight") window.heights.push(d.height);
+    if (d.type === "streamlit:setComponentValue") window.values.push(d.value);
+});
+frame.src = "/swiftmap/streamlit/bridge/index.html";
+window.__ready = true;
+</script></body>`);
+    try {
+        await withPage(async (page, errors) => {
+            const inner = () => page.frames().find(f => f.url() === "about:srcdoc");
+            await page.waitForFunction(() =>
+                [...document.querySelectorAll("iframe")].length && window.heights.includes(520));
+            await page.waitForFunction(() => {
+                const doc = document.getElementById("c").contentDocument;
+                const map = doc && doc.getElementById("map");
+                return map && map.contentWindow && map.contentWindow.__ready === true;
+            }, null, { timeout: 30000 });
+            await inner().waitForSelector(".leaflet-points-pane canvas", { timeout: 20000 });
+            await page.waitForTimeout(800);
+            const values = () => page.evaluate(() => window.values);
+            assert.deepEqual(await values(), [], "the opening snapshot reruns nothing");
+
+            // A pan is not a report key: no value, no rerun.
+            await page.mouse.move(650, 450);
+            await page.mouse.down();
+            await page.mouse.move(600, 400, { steps: 5 });
+            await page.mouse.up();
+            await page.waitForTimeout(600);
+            assert.deepEqual(await values(), [], "a pan alone does not rerun the script");
+
+            await page.mouse.click(700, 500);
+            await page.waitForTimeout(600);
+            const after = await values();
+            assert.equal(after.length, 1, "one value per click");
+            assert.equal(after[0].click_seq, 1);
+            assert.ok(Array.isArray(after[0].center), "the latest view rides along anyway");
+
+            // The same fingerprint again (a rerun Python caused) must not reload the map.
+            await inner().evaluate(() => { window.__marker = 1; });
+            await page.evaluate(() => window.render("fp-1"));
+            await page.waitForTimeout(600);
+            assert.equal(await inner().evaluate(() => window.__marker), 1,
+                "an unchanged fingerprint keeps the live map");
+            assert.deepEqual(errors, []);
+        }, "listener-parent.html", null);
+    } finally {
+        await unlink(exported).catch(() => {});
+        await unlink(parent).catch(() => {});
     }
 });
 

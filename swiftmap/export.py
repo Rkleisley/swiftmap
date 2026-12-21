@@ -98,6 +98,10 @@ const snapshot = () => {{
     const value = model.get(key);
     if (value !== undefined) events[key] = value;
   }}
+  // A map with no time axis still carries time_current: 0 in its state; report
+  // null, as st_swiftmap does before any slider moves.
+  const timeConfig = model.get("time_config");
+  if (!timeConfig || !Object.keys(timeConfig).length) events.time_current = null;
   return events;
 }};
 const flush = () => {{

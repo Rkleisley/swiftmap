@@ -91,6 +91,12 @@ npm run build        # or: npm run build:watch
 | `examples/react/dist/` | the React example app, bundled whole (gitignored); tier 3 drives it |
 | `swiftmap/streamlit/frontend/` | the Streamlit component — the React host under Streamlit's protocol, bundled whole with React, Leaflet, glify, Geoman and CSS; shipped in the wheel and committed like `static/` |
 
+One shipped non-Python file is NOT a build output: `swiftmap/streamlit/bridge/index.html`,
+the hand-written listener behind `st_swiftmap_html` (Streamlit's component protocol plus
+the export's `swiftmap:events` messages, no bundle). Edit it directly; it needs no rebuild,
+but it is package data (`streamlit/bridge/*` in `pyproject.toml`), so any re-packaged copy
+of swiftmap must carry it alongside `static/` and `streamlit/frontend/`.
+
 `swiftmap/static/` is committed deliberately: a Python user installing from source should
 never need a JavaScript toolchain. Commit the rebuilt bundle alongside your `src/` change so
 the two never drift apart.

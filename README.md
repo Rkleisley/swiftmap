@@ -635,8 +635,9 @@ and the export do — no stack needs a network. `pip install swiftmap[streamlit]
 
 `st_swiftmap_html(m)` returns the same dict through the static export instead: the map
 is `m.to_html(bridge=True)` in an iframe, and a small hand-written listener component
-(no build step) hands its clicks and drawings back to Python. Only clicks, drawings, the
-time slider and layer toggles rerun the script; pass `rerun_on_view=True` for pans too.
+(no build step) hands its clicks and drawings back to Python. Clicks, drawings, layer
+toggles and time changes rerun the script (so does time playback, about once per step,
+as with `st_swiftmap`); pans and zooms don't unless you pass `rerun_on_view=True`.
 
 ```python
 from swiftmap.streamlit import st_swiftmap_html
@@ -680,7 +681,9 @@ toggle to the embedding page as
 
 — the same keys `st_swiftmap` returns. It posts to `window.parent` by default;
 `bridge="top"` posts to `window.top`, and `bridge={"origin": "https://your.app", "id": "map-1"}`
-restricts who receives it and tags several maps apart.
+restricts who receives it and tags several maps apart. The default origin `"*"` lets
+any page that frames the export read the viewer's clicks and drawings; set `origin` to
+your app's origin when that matters.
 
 ---
 
