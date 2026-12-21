@@ -122,3 +122,12 @@ def test_the_table_matches_what_the_renderer_reads(name, spec):
         assert not mentioned, (
             f"{name!r} is recorded as drawn nowhere, but the renderer reads "
             f"{spec.frontend!r}. If it now draws it, set renders_on and drop the note.")
+
+
+def test_point_fill_warnings_say_what_to_write_instead():
+    # A point is one disc in `color`: the Leaflet fill/stroke vocabulary is accepted
+    # and not drawn, and the warning names the fix, not just the gap.
+    with pytest.warns(SwiftMapWarning, match=r"'fill_opacity'.*#3388ff33"):
+        warn_on_undrawn_options(["fill_opacity"], "add_circle_markers", "circle_markers")
+    with pytest.warns(SwiftMapWarning, match=r"'fill_color'.*color="):
+        warn_on_undrawn_options(["fill_color"], "add_circle_markers", "markers")

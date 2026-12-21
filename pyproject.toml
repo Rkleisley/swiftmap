@@ -97,7 +97,7 @@ include = ["swiftmap*"]
 # table both installers read; they ship free in every wheel and sdist, and
 # `python -m swiftmap.skills install` copies them into an agent.
 [tool.setuptools.package-data]
-swiftmap = ["static/*", "streamlit/frontend/*", "skills/**/*"]
+swiftmap = ["static/*", "streamlit/frontend/*", "streamlit/bridge/*", "skills/**/*"]
 
 [tool.setuptools.exclude-package-data]
 swiftmap = ["skills/**/__pycache__/*", "skills/**/*.pyc"]

@@ -98,7 +98,7 @@ def test_verify_names_what_a_renamed_copy_lost(tmp_path):
     assert r.returncode == 1
     assert "streamlit/frontend/index.html" in r.stderr
     assert "static/widget.js" not in r.stderr
-    assert 'swiftmap_vendor = ["static/*", "streamlit/frontend/*", "skills/**/*"]' in r.stderr
+    assert 'swiftmap_vendor = ["static/*", "streamlit/frontend/*", "streamlit/bridge/*", "skills/**/*"]' in r.stderr
 
 
 def test_verify_runs_by_path_when_the_copy_cannot_import(tmp_path):
@@ -116,7 +116,7 @@ def test_verify_runs_by_path_when_the_copy_cannot_import(tmp_path):
     assert r.returncode == 1
     assert "static/widget.js" in r.stderr and "static/widget.css" in r.stderr
     assert "streamlit/frontend/index.html" not in r.stderr
-    assert 'swiftmap_vendor = ["static/*", "streamlit/frontend/*", "skills/**/*"]' in r.stderr
+    assert 'swiftmap_vendor = ["static/*", "streamlit/frontend/*", "streamlit/bridge/*", "skills/**/*"]' in r.stderr
 
 
 def test_verify_snippet_matches_pyproject():

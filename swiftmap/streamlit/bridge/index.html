@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  The listener half of `st_swiftmap_html` (swiftmap/streamlit/__init__.py).
+
+  Hand-written, not built: no bundle, no npm, nothing to go missing from a wheel
+  except this one file. It speaks Streamlit's component protocol directly (the
+  same four postMessage types streamlit-component-lib sends), shows the static
+  export `Map.to_html(bridge=True)` in a child iframe, and hands every
+  {type: "swiftmap:events"} message the export posts back to Python as the
+  component's value.
+
+  The export is replaced only when the fingerprint Python sends moves, so a rerun
+  caused by a click does not reload the map or lose the viewer's pan.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden}iframe{border:0;width:100%;display:block}</style>
+</head>
+<body>
+<iframe id="map" title="SwiftMap"></iframe>
+<script>
+(function () {
+  "use strict";
+  var frame = document.getElementById("map");
+  var fingerprint = null;
+  var height = 500;
+  var reportKeys = null;     // event keys whose change reruns the script
+  var lastReported = null;   // the reportKeys slice last sent to Python
+  var opening = true;        // the next post is the export's opening snapshot
+
+  function send(type, data) {
+    var msg = { isStreamlitMessage: true, type: type };
+    for (var k in data) msg[k] = data[k];
+    window.parent.postMessage(msg, "*");
+  }
+
+  function slice(events) {
+    var out = {};
+    for (var i = 0; i < reportKeys.length; i++) out[reportKeys[i]] = events[reportKeys[i]];
+    return JSON.stringify(out);
+  }
+
+  window.addEventListener("message", function (event) {
+    var data = event.data;
+    if (!data) return;
+    if (data.type === "streamlit:render") {
+      var args = data.args || {};
+      reportKeys = args.report_keys || null;
+      if (args.height && args.height !== height) {
+        height = args.height;
+        frame.style.height = height + "px";
+        send("streamlit:setFrameHeight", { height: height });
+      }
+      if (args.fingerprint !== fingerprint && typeof args.html === "string") {
+        fingerprint = args.fingerprint;
+        lastReported = null;
+        opening = true;
+        frame.srcdoc = args.html;
+      }
+      return;
+    }
+    // Only the export in our own child frame is listened to.
+    if (event.source !== frame.contentWindow || data.type !== "swiftmap:events") return;
+    var events = data.events || {};
+    if (opening) {
+      // What the map opened with, which Python already knows: no rerun for it.
+      opening = false;
+      if (reportKeys) lastReported = slice(events);
+      return;
+    }
+    if (reportKeys) {
+      var key = slice(events);
+      if (key === lastReported) return;   // a pan alone: no rerun unless asked for
+      lastReported = key;
+    }
+    send("streamlit:setComponentValue", { value: events, dataType: "json" });
+  });
+
+  frame.style.height = height + "px";
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: height });
+})();
+</script>
+</body>
+</html>

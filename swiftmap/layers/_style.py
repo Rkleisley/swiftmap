@@ -54,6 +54,18 @@ STYLE_REGISTRY = {
         note="pixels for point layers, metres for `circle`"),
 }
 
+# What to write instead, for the options a point layer does not draw. A point is one
+# solid disc in `color`, with no separate fill or outline, so the fill/stroke vocabulary
+# carried over from Leaflet's circleMarker has nowhere to go -- and "use color instead"
+# is the fix the caller actually needs.
+_POINT_NOTES = {
+    "fill_color": "a point is one solid disc drawn in `color`; pass the fill colour as "
+                  "color=",
+    "fill_opacity": "a point is one solid disc; put its alpha in the colour, e.g. "
+                    "color='#3388ff33' or 'rgba(51,136,255,0.2)'",
+    "weight": "a point is one solid disc with no outline; size it with radius=",
+}
+
 # Canonical style option -> the key the frontend reads. The frontend uses Leaflet's
 # camelCase for two of them, so callers may write either spelling.
 STYLE_KEYS = {name: spec.frontend for name, spec in STYLE_REGISTRY.items()}
@@ -149,7 +161,9 @@ def warn_on_undrawn_options(styles: Iterable[str], method: str, layer_type: Opti
         spec = STYLE_REGISTRY.get(name)
         if spec is None or layer_type in spec.renders_on:
             continue
-        detail = f" ({spec.note})" if spec.note else ""
+        note = _POINT_NOTES.get(name) if layer_type in POINTS else None
+        note = note or spec.note
+        detail = f" ({note})" if note else ""
         if layer_type not in spec.applies_to:
             warn(f"{method}: {name!r} does not apply to {layer_type} layers{detail}. "
                  f"It was accepted but will not change how the layer draws.")

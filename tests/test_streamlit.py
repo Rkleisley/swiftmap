@@ -133,3 +133,52 @@ def test_the_built_frontend_ships_inside_the_package():
     assert (st_mod._FRONTEND / "app.css").exists()
     app = (st_mod._FRONTEND / "app.js").read_text(encoding="utf-8", errors="ignore")
     assert "unpkg.com" not in app.split("sourceMappingURL")[0], "nothing loads from a CDN"
+
+
+def test_st_swiftmap_html_sends_the_bridged_export(monkeypatch):
+    pytest.importorskip("streamlit")
+    calls = []
+
+    def component(**kwargs):
+        calls.append(kwargs)
+        return None
+
+    monkeypatch.setattr(st_mod, "_bridge_component_func", lambda: component)
+    m = small_map()
+    events = st_mod.st_swiftmap_html(m, key="map")
+    assert tuple(events) == EVENT_KEYS and events["click_seq"] == 0
+    sent = calls[0]
+    assert "swiftmap:events" in sent["html"], "the export carries the bridge"
+    assert sent["height"] == 600, "the map's own pixel height sizes the frame"
+    assert sent["key"] == "map" and tuple(sent["default"]) == EVENT_KEYS
+    assert "click_seq" in sent["report_keys"] and "center" not in sent["report_keys"], \
+        "a pan alone does not rerun the script by default"
+
+    st_mod.st_swiftmap_html(m, height="300px", rerun_on_view=True)
+    assert calls[1]["height"] == 300 and calls[1]["report_keys"] is None
+
+    def clicked(**kwargs):
+        return {"click_seq": 2, "clicked_layer_id": "x", "selected_index": 4,
+                "drawings": [{"type": "Feature"}], "draw_seq": 1, "unknown_key": 1}
+
+    monkeypatch.setattr(st_mod, "_bridge_component_func", lambda: clicked)
+    events = st_mod.st_swiftmap_html(m)
+    assert events["selected_index"] == 4 and events["draw_seq"] == 1
+    assert "unknown_key" not in events
+
+
+def test_st_swiftmap_html_reencodes_only_when_the_map_changes():
+    m = small_map()
+    first = st_mod.compose_html(m)
+    assert st_mod.compose_html(m) is first, "an unchanged map is not re-exported"
+    m.add_circle_markers({"lat": [36.2], "lon": [-5.1]}, name="More")
+    assert st_mod.compose_html(m)["fingerprint"] != first["fingerprint"]
+
+
+def test_the_export_listener_ships_inside_the_package():
+    # Hand-written, no build step: the one file the iframe path needs.
+    page = (st_mod._BRIDGE_FRONTEND / "index.html").read_text(encoding="utf-8")
+    for message in ("streamlit:componentReady", "streamlit:setComponentValue",
+                    "streamlit:setFrameHeight", "streamlit:render", "swiftmap:events"):
+        assert message in page
+    assert "<script src" not in page, "nothing to fetch, nothing to build"

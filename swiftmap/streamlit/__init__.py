@@ -10,7 +10,10 @@ exactly as the export composes it (`swiftmap.export.compose_state`), buffers bas
 (`encode_buffers`), decoded on the other side by the same decoder the export uses.
 
 Unlike `st.components.v1.html(m.to_html())` -- still the right answer for a static
-embed with no interaction -- this is bidirectional. And it is the first stack that
+embed with no interaction -- this is bidirectional. `st_swiftmap_html(m)` is the
+middle road: the static export itself, with `to_html(bridge=True)` posting its
+clicks and drawings to a tiny hand-written listener component (bridge/index.html,
+no build step) that returns them in the same dict. And it is the first stack that
 needs NO network at all: Leaflet, glify and Geoman ship bundled inside the wheel
 (swiftmap/streamlit/frontend/) instead of loading from unpkg at view time, which is
 what a closed network wants.
@@ -74,7 +77,111 @@ def _defaults() -> Dict[str, Any]:
             "time_current": None, "layer_visibility": {}}
 
 
+_BRIDGE_FRONTEND = Path(__file__).parent / "bridge"
+
+# Which events rerun the script in st_swiftmap_html. A pan or zoom is left out by
+# default: in an app that only cares about clicks and drawings, a rerun on every
+# pan is pure cost. The returned dict still carries the latest center and zoom.
+_INTERACTION_KEYS = ("click_seq", "draw_seq", "time_current", "layer_visibility")
+
 _component = None
+_bridge_component = None
+
+
+def _bridge_component_func():
+    """The export listener, declared once over its hand-written index.html."""
+    global _bridge_component
+    if _bridge_component is None:
+        import streamlit.components.v1 as components
+        _bridge_component = components.declare_component(
+            "swiftmap_html", path=str(_BRIDGE_FRONTEND))
+    return _bridge_component
+
+
+def _height_px(m, height: Optional[str]) -> int:
+    """A pixel height for the frame: `height`, else the map's own, else 500."""
+    import re
+    for candidate in (height, getattr(m, "height", None)):
+        if isinstance(candidate, (int, float)):
+            return int(candidate)
+        match = re.match(r"^\s*(\d+(?:\.\d+)?)\s*px\s*$", str(candidate or ""))
+        if match:
+            return int(round(float(match.group(1))))
+    return 500
+
+
+def compose_html(m, height: Optional[str] = None) -> Dict[str, Any]:
+    """
+    The export listener's args: the bridged export and the fingerprint that
+    names it. Cached on the map, re-rendered only when the fingerprint moves.
+    """
+    px = _height_px(m, height)
+    fp = state_fingerprint(m, f"{px}px")
+    cached = getattr(m, "_st_html_cache", None)
+    if cached is not None and cached[0] == fp:
+        return cached[1]
+    from ..export import to_html
+    # The export fills its document; the document is the frame, `px` tall.
+    html = to_html(m, bridge=True)
+    args = {"html": html, "fingerprint": fp, "height": px}
+    m._st_html_cache = (fp, args)
+    return args
+
+
+def st_swiftmap_html(m, key: Optional[str] = None, height: Optional[str] = None,
+                     rerun_on_view: bool = False) -> Dict[str, Any]:
+    """
+    Renders the map as its static export and returns the viewer's events.
+
+    The same return value as `st_swiftmap`, through a different route: the map is
+    `m.to_html(bridge=True)` in an iframe, and a small hand-written component
+    (swiftmap/streamlit/bridge/index.html -- no build step, no bundle) listens for
+    the export's `swiftmap:events` messages and returns them to Python. Use it
+    where `st_swiftmap`'s bundled frontend is unavailable, or when you want
+    exactly the page `m.save()` writes.
+
+    Same caching pattern as `st_swiftmap`: build the map once, and the export is
+    re-rendered only when the map's fingerprint moves. A rerun caused by a click
+    does not reload the map. When it does reload (Python changed the map), the
+    viewer's pan and drawings reset to what the Map holds -- assign
+    `m.drawings = events["drawings"]` to keep a drawn filter on screen.
+
+    Parameters
+    ----------
+    m : Map
+    key : str, optional
+        Streamlit's widget key; give one when the page holds several maps.
+    height : str, optional
+        Pixel height ("600px"); defaults to the map's own `height`, or 500px.
+    rerun_on_view : bool, default False
+        Rerun the script on every pan and zoom too. Off, only clicks, drawings,
+        the time slider and sidebar toggles rerun; the latest center and zoom
+        still ride along in the returned dict.
+
+    Returns
+    -------
+    dict
+        clicked_layer_id, selected_index, clicked_latlng, click_seq, drawings,
+        draw_seq, center, zoom, time_current, layer_visibility -- the defaults
+        before any interaction.
+    """
+    try:
+        import streamlit  # noqa: F401
+    except ImportError:
+        warnings.warn(
+            "st_swiftmap_html renders through Streamlit, which is not installed: "
+            "pip install swiftmap[streamlit]. Returning the default events.",
+            SwiftMapWarning, stacklevel=2)
+        return _defaults()
+    args = compose_html(m, height)
+    report = None if rerun_on_view else list(_INTERACTION_KEYS)
+    value = _bridge_component_func()(html=args["html"], fingerprint=args["fingerprint"],
+                                     height=args["height"], report_keys=report,
+                                     key=key, default=_defaults())
+    events = _defaults()
+    if isinstance(value, dict):
+        events.update({k: v for k, v in value.items() if k in events})
+    return events
 
 
 def _component_func():
@@ -176,4 +283,5 @@ def st_swiftmap(m, key: Optional[str] = None, height: Optional[str] = None) -> D
     return events
 
 
-__all__ = ["st_swiftmap", "compose_args", "state_fingerprint", "EVENT_KEYS"]
+__all__ = ["st_swiftmap", "st_swiftmap_html", "compose_args", "compose_html",
+           "state_fingerprint", "EVENT_KEYS"]

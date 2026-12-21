@@ -70,11 +70,12 @@ def add_circle_markers(
         If False, configures the parent layer group to act as mutually exclusive radio buttons.
     **kwargs
         Additional visual attributes:
-        - color : str, default '#3388ff' - Circle stroke color.
-        - fill_color : str, default '#3388ff' - Circle fill color.
-        - fill_opacity : float, default 0.2 - Circle fill opacity (0.0 to 1.0).
-        - weight : int, default 3 - Stroke line width in pixels.
-        - opacity : float, default 1.0 - Stroke opacity.
+        - color : str, default '#3388ff' - The point's colour. Each point is one
+          solid WebGL disc, so this is its whole look: put transparency in the colour
+          itself, '#rrggbbaa' or 'rgba(r, g, b, a)' (e.g. '#3388ff33' for 20%).
+        - fill_color, fill_opacity, weight, opacity - Accepted for Leaflet familiarity,
+          NOT drawn on point layers (a SwiftMapWarning says so). Use `color` with an
+          alpha instead, and `radius` for size.
         - label : str - Permanent text on each point: a column name labels each point
           from its own value, anything else is the literal text. DOM elements, so
           meant for site-scale layers -- a warning fires past 1000.
