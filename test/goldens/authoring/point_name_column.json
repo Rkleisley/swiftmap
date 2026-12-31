@@ -63,12 +63,9 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "name": "A",
-     "opacity": 1.0,
      "properties": {
       "site": [
        "A",
@@ -77,8 +74,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -107,12 +103,9 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_3",
      "layer_group": "Circle Markers Group",
      "name": "B",
-     "opacity": 1.0,
      "properties": {
       "site": [
        "B"
@@ -120,8 +113,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -200,12 +192,9 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "name": "A",
-    "opacity": 1.0,
     "properties": {
      "site": [
       "A",
@@ -214,8 +203,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    },
    {
     "autobind_popup": true,
@@ -231,12 +219,9 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_3",
     "layer_group": "Circle Markers Group",
     "name": "B",
-    "opacity": 1.0,
     "properties": {
      "site": [
       "B"
@@ -244,8 +229,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

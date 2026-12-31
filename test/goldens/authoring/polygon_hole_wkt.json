@@ -3,7 +3,7 @@
   "layer_2": "AAAAAAAAQkAzMzMzMzMVwAAAAAAAAEJAZmZmZmZmFMCamZmZmRlCQGZmZmZmZhTAmpmZmZkZQkAzMzMzMzMVwAAAAAAAAEJAMzMzMzMzFcBmZmZmZgZCQAAAAAAAABXAZmZmZmYGQkCamZmZmZkUwDMzMzMzE0JAmpmZmZmZFMBmZmZmZgZCQAAAAAAAABXA",
   "layer_2::offsets": "AAAAAAkAAAA="
  },
- "doc": "A WKT polygon with a hole: the rings table over one flat buffer.\n    Python reads it from a WKT column; JS parses the same WKT string.",
+ "doc": "A WKT polygon with a hole: the rings table over one flat buffer.\nPython reads it from a WKT column; JS parses the same WKT string.",
  "ops": [
   {
    "buffer": null,

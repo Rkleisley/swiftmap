@@ -62,17 +62,13 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "name": "Sites",
-     "opacity": 1.0,
      "properties": {},
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -95,17 +91,13 @@
       ]
      ],
      "color": "#112233",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "name": "Sites",
-     "opacity": 1.0,
      "properties": {},
      "radius": 6,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "replace"
    }
@@ -184,17 +176,13 @@
      ]
     ],
     "color": "#112233",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "name": "Sites",
-    "opacity": 1.0,
     "properties": {},
     "radius": 6,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

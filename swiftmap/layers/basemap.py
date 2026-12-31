@@ -54,7 +54,9 @@ def add_basemap(
     group_multi_select : bool, optional
         If False, configures the basemap group as mutually exclusive radio buttons (default for Basemaps).
     visible : bool, default False
-        Initial visibility state of the basemap.
+        True shows this basemap now. The Basemaps folder shows one at a time, so it
+        replaces whichever was showing, the default Open Street Map included. False
+        adds it to the sidebar for the user to choose.
     wms_layers : str, optional
         With a URL name, treat it as a WMS endpoint and request these layers
         (comma-separated layer ids). Ignored for registry and catalogue names.
@@ -144,6 +146,18 @@ def add_basemap(
         max_native_zoom = provider.get("max_zoom", 19)
         max_zoom = max(22, max_native_zoom)
         subdomains = provider.get("subdomains")
+
+    # visible=True is a choice, so in a one-at-a-time folder it displaces what is
+    # showing -- as clicking its radio button would. It used to lose to the default
+    # basemap instead: stored hidden, with nothing said.
+    multi = group_multi_select
+    if multi is None:
+        multi = (self.group_configs.get(layer_group) or {}).get(
+            "multi_select", layer_group != "Basemaps")
+    if visible and multi == False:   # noqa: E712 -- the config may hold 0
+        self._set_layer_fields([l for l in self.layers
+                                if l.get("layer_group") == layer_group
+                                and l.get("visible", True)], {"visible": False})
 
     self.add_child({
         "type": "basemap",

@@ -14,6 +14,7 @@
 // updates take effect on the next redraw.
 import { parsePeriod, periodToMs, timesFor } from "./timecontrol.js";
 import { drawUnits, featureMask } from "./packed.js";
+import { spreadLegs } from "./linepath.js";
 
 // Times travel as float32 on the GPU, whose integers are exact only to 2^24. Epoch ms is
 // hopeless at that precision, so times are rebased to the bucket's earliest start and
@@ -202,7 +203,7 @@ export function buildVectorTimeMeta(layersList, coordinateBuffers, periodMs) {
             const lengths = Array.isArray(layer.parts) && layer.parts.length > 1
                 ? layer.parts : [nVerts];
             const segs = lengths.reduce((a, n) => a + Math.max(0, n - 1), 0);
-            const seg = new Float64Array(segs * 2);
+            let seg = new Float64Array(segs * 2);
             let k = 0, offset = 0;
             for (const n of lengths) {
                 for (let j = 0; j + 1 < n; j++) {
@@ -219,6 +220,9 @@ export function buildVectorTimeMeta(layersList, coordinateBuffers, periodMs) {
                 }
                 offset += n;
             }
+            // A curved leg is many drawn segments, and a line over the dateline is
+            // drawn once per world copy: each takes its own leg's span.
+            seg = spreadLegs(seg, layer, coordinateBuffers);
             // Overall span rides along as the fallback if counts ever misalign.
             return { seg, start: seg[0], end: seg[seg.length - 1],
                      dur: signedDur, idx };

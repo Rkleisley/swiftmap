@@ -25,6 +25,7 @@ from ..parsers import parse_lines, parse_points, parse_polygons
 from ..parsers.sources._utils import LineGeom, PolygonGeom
 from ._add_child import _json_safe
 from ._grouping import resolve_feature_label, resolve_feature_labels
+from ._linepath import ENDPOINT_KEYS, endpoint_lines
 from ._packed import is_packed, pack_geometry, packed_times, subset_columns
 from ._style import resolve_styles
 from ._targeting import bounds_of_coords
@@ -33,14 +34,13 @@ from ._time import normalize_layer_times
 # Parser options update_layer(data=...) forwards to the parsers, merged over the
 # options recorded at add time.
 PARSER_KEYS = ("lat_col", "lon_col", "coord_order", "line_id_col", "order_col",
-               "shape_id_col")
+               "shape_id_col") + ENDPOINT_KEYS
 
 POINT_TYPES = ("circle_markers", "markers")
 SINGLE_TYPES = ("polyline", "polygon")
 
 _STYLE_DEFAULTS = {
-    "circle_markers": {"color": "#3388ff", "fill_color": "#3388ff", "fill_opacity": 0.2,
-                       "weight": 3, "opacity": 1.0},
+    "circle_markers": {"color": "#3388ff"},
     "markers": {"color": "#e61a26"},
     "polyline": {"color": "#3388ff", "weight": 3, "opacity": 1.0},
     "polygon": {"color": "#3388ff", "fill_opacity": 0.2, "weight": 3, "opacity": 1.0},
@@ -296,6 +296,9 @@ def _update_points(self, layer, data, append, parser, field_kwargs, rec) -> "Map
         _put(new, "legend_size", size_legend)
         _put(new, "labels", labels)
         _put(new, "feature_styles", feature_styles)
+        _put(new, "color_col_stroke",
+             ltype == "circle_markers" and colors_u8 is not None
+             and "color" not in (rec.get("style") or {}))
         if drop_time:
             new["time"] = None
         if cleared:
@@ -469,7 +472,9 @@ def _update_packed(self, layer, data, parser, field_kwargs, rec) -> "Map":
     parse_kwargs = {k: parser[k] for k in keys if parser.get(k) is not None}
     parse_kwargs["coord_order"] = parser.get("coord_order", "auto")
     try:
-        feats, props = parse(data, **parse_kwargs)
+        table = (endpoint_lines(data, parser, bool(layer.get("curve")), "update_layer")
+                 if ltype == "polyline" else None)
+        feats, props = table if table is not None else parse(data, **parse_kwargs)
     except TypeError as exc:
         warn(f"update_layer could not read the supplied data for {name!r}. {exc} "
              f"Nothing changed.")
@@ -489,7 +494,7 @@ def _update_packed(self, layer, data, parser, field_kwargs, rec) -> "Map":
     fallback = layer.get("color", _STYLE_DEFAULTS[ltype]["color"])
     colors_u8 = data_driven_colors(props, data_opts, fallback, "update_layer")
     legend_block = data_driven_legend(props, data_opts, fallback)
-    coords_b, offsets_b, tables, bounds = pack_geometry(ltype, feats, indices)
+    coords_b, offsets_b, tables, bounds = pack_geometry(ltype, feats, indices, layer)
     columns = subset_columns(props, indices, n, rec.get("properties"))
     labels = ([resolve_feature_label(rec["label"], props, i) for i in indices]
               if rec.get("label") is not None else None)

@@ -31,7 +31,9 @@ function swatchEntry(layer, hidden) {
         label: layer.name || "Layer",
         shape: GLYPHS[layer.type] || "square",
         color: layer.color || "#3388ff",
-        fillColor: layer.fillColor || layer.fill_color || layer.color || "#3388ff",
+        // A hollow point's swatch is hollow too.
+        fillColor: layer.type === "circle_markers" && layer.fillOpacity === 0 ? "transparent"
+            : layer.fillColor || layer.fill_color || layer.color || "#3388ff",
         ...(layer.ramp ? { gradient: layer.ramp } : {}),
         hidden,
     };

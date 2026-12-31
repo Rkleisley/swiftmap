@@ -2,7 +2,7 @@
  "buffers": {
   "layer_2": "4XoUrkcBQkA9CtejcD0VwMUgsHJoAUJAWDm0yHY+FcAzMzMzMzNCQAAAAAAAABTA"
  },
- "doc": "make_time_layer refuses a clustered layer -- both models must decline\n    identically: no time config, no times buffer, the warning instead. The\n    period is passed deliberately: a fully declined call must not leave it\n    behind in time_config as residue.",
+ "doc": "make_time_layer refuses a clustered layer -- both models must decline\nidentically: no time config, no times buffer, the warning instead. The\nperiod is passed deliberately: a fully declined call must not leave it\nbehind in time_config as residue.",
  "ops": [
   {
    "buffer": null,
@@ -64,12 +64,9 @@
      "cluster": true,
      "cluster_radius": 60,
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "name": "CT",
-     "opacity": 1.0,
      "properties": {
       "timestamp": [
        1767225600,
@@ -79,8 +76,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -161,12 +157,9 @@
     "cluster": true,
     "cluster_radius": 60,
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "name": "CT",
-    "opacity": 1.0,
     "properties": {
      "timestamp": [
       1767225600,
@@ -176,8 +169,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

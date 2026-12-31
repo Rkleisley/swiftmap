@@ -26,6 +26,7 @@ import numpy as np
 
 from ..parsers.sources._utils import LineGeom, PolygonGeom
 from ._grouping import resolve_group_path, resolve_layer_name, static_group_path, is_column
+from ._linepath import line_bounds
 from ._time import detect_time_fields, normalize_layer_times
 
 
@@ -51,7 +52,8 @@ def group_features(count: int, name: Optional[str], props: Dict[str, List[Any]],
     return groups
 
 
-def pack_geometry(ltype: str, feats: Sequence[Any], indices: Sequence[int]):
+def pack_geometry(ltype: str, feats: Sequence[Any], indices: Sequence[int],
+                  path: Optional[Dict[str, Any]] = None):
     """
     The packed coordinates of feats[indices]: (coords bytes, offsets bytes,
     per-feature tables or None, bounds or None).
@@ -59,6 +61,9 @@ def pack_geometry(ltype: str, feats: Sequence[Any], indices: Sequence[int]):
     The table is `rings` for polygons and `parts` for lines, None for a feature
     whose geometry is one ring or one run -- the default the renderer assumes --
     and None as a whole when no feature needs one.
+
+    `path` holds a line layer's curve / bend / wrap_dateline fields, which its bounds
+    follow (_linepath.py).
     """
     chunks = []
     counts = np.zeros(len(indices), dtype=np.int64)
@@ -83,12 +88,19 @@ def pack_geometry(ltype: str, feats: Sequence[Any], indices: Sequence[int]):
     offsets = np.zeros(len(indices) + 1, dtype=np.uint32)
     np.cumsum(counts, out=offsets[1:])
     bounds = None
-    if coords.size:
+    if coords.size and ltype == "polyline":
+        bounds = line_bounds(path or {}, coords, _run_lengths(tables, counts))
+    elif coords.size:
         lats, lons = coords[0::2], coords[1::2]
         bounds = [[float(lats.min()), float(lons.min())],
                   [float(lats.max()), float(lons.max())]]
     has_table = any(t is not None for t in tables)
     return coords.tobytes(), offsets.tobytes(), (tables if has_table else None), bounds
+
+
+def _run_lengths(tables: Sequence[Any], counts: Sequence[int]) -> List[int]:
+    """Every disjoint run's vertex count across line features, from their part tables."""
+    return [n for table, count in zip(tables, counts) for n in (table or [int(count)])]
 
 
 def subset_columns(props: Dict[str, List[Any]], indices: Sequence[int], total: int,
@@ -248,6 +260,8 @@ def features_of(layer: Any, coordinate_buffers: Dict[str, bytes]) -> List[Dict[s
         feature["bounds"] = ([[float(run[:, 0].min()), float(run[:, 1].min())],
                               [float(run[:, 0].max()), float(run[:, 1].max())]]
                              if len(run) else None)
+        if feature["bounds"] and config.get("type") == "polyline":
+            feature["bounds"] = line_bounds(config, run, feature.get("parts") or [len(run)])
         feature["layer_id"] = lid
         feature["index"] = i
         out.append(feature)
@@ -334,6 +348,11 @@ def matching_bounds(layer: Any, coordinate_buffers: Dict[str, bytes],
         counts = vertex_counts_of(coordinate_buffers, layer.get("id"), len(mask))
         owner = np.repeat(np.arange(len(counts)), counts)
         coords = coords_all[mask[owner]] if len(owner) == len(coords_all) else coords_all
+        if layer.get("type") == "polyline" and len(owner) == len(coords_all):
+            tables = layer.get("parts") or [None] * len(counts)
+            kept = np.flatnonzero(mask)
+            return line_bounds(layer, coords, _run_lengths([tables[i] for i in kept],
+                                                           counts[kept]))
     else:
         return layer.get("bounds")
     if not len(coords):

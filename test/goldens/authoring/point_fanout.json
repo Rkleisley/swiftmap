@@ -7,7 +7,7 @@
   "layer_4": "ZmZmZmYmQkAAAAAAAAAUwA==",
   "layer_4::colors": "/ecl/w=="
  },
- "doc": "A column-backed folder part fans one call into a layer per value, with\n    the data-driven colours ranged over the WHOLE dataset and sliced.",
+ "doc": "A column-backed folder part fans one call into a layer per value, with\nthe data-driven colours ranged over the WHOLE dataset and sliced.",
  "ops": [
   {
    "buffer": null,
@@ -74,8 +74,7 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
+     "color_col_stroke": true,
      "id": "layer_2",
      "layer_group": "Sensors/Active",
      "legend": {
@@ -97,7 +96,6 @@
       "vmin": 1
      },
      "name": "Feed",
-     "opacity": 1.0,
      "properties": {
       "status": [
        "Active",
@@ -110,8 +108,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -147,8 +144,7 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
+     "color_col_stroke": true,
      "id": "layer_3",
      "layer_group": "Sensors/Idle",
      "legend": {
@@ -170,7 +166,6 @@
       "vmin": 1
      },
      "name": "Feed",
-     "opacity": 1.0,
      "properties": {
       "status": [
        "Idle"
@@ -181,8 +176,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -218,8 +212,7 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
+     "color_col_stroke": true,
      "id": "layer_4",
      "layer_group": "Sensors/Fault",
      "legend": {
@@ -241,7 +234,6 @@
       "vmin": 1
      },
      "name": "Feed",
-     "opacity": 1.0,
      "properties": {
       "status": [
        "Fault"
@@ -252,8 +244,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -338,8 +329,7 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
+    "color_col_stroke": true,
     "id": "layer_2",
     "layer_group": "Sensors/Active",
     "legend": {
@@ -361,7 +351,6 @@
      "vmin": 1
     },
     "name": "Feed",
-    "opacity": 1.0,
     "properties": {
      "status": [
       "Active",
@@ -374,8 +363,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    },
    {
     "autobind_popup": true,
@@ -391,8 +379,7 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
+    "color_col_stroke": true,
     "id": "layer_3",
     "layer_group": "Sensors/Idle",
     "legend": {
@@ -414,7 +401,6 @@
      "vmin": 1
     },
     "name": "Feed",
-    "opacity": 1.0,
     "properties": {
      "status": [
       "Idle"
@@ -425,8 +411,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    },
    {
     "autobind_popup": true,
@@ -442,8 +427,7 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
+    "color_col_stroke": true,
     "id": "layer_4",
     "layer_group": "Sensors/Fault",
     "legend": {
@@ -465,7 +449,6 @@
      "vmin": 1
     },
     "name": "Feed",
-    "opacity": 1.0,
     "properties": {
      "status": [
       "Fault"
@@ -476,8 +459,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

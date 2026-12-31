@@ -297,6 +297,22 @@ function chevronSize(size, weight) {
     return Math.min(96, Math.max(size, Math.ceil(strokeHalfWidthPx(weight, Math.PI / 4) / 0.36)));
 }
 
+// Each leg's middle drawn segment -> the leg's drawn length in world units.
+function middleOfLegs(legs, coords) {
+    const out = new Map();
+    for (let from = 0; from < legs.length;) {
+        let to = from, length = 0;
+        while (to < legs.length && legs[to] === legs[from]) {
+            length += Math.hypot(mercatorX(coords[to + 1][0]) - mercatorX(coords[to][0]),
+                                 mercatorY(coords[to + 1][1]) - mercatorY(coords[to][1]));
+            to++;
+        }
+        out.set(Math.floor((from + to - 1) / 2), length);
+        from = to;
+    }
+    return out;
+}
+
 // One arrow per segment of every arrow-flagged feature (unless the mode is
 // "end") -- midpoint, screen bearing, cumulative-distance span and gate for
 // the shader -- plus one always-shown END CAP at each part's terminal vertex,
@@ -355,6 +371,12 @@ export function buildArrowPoints(features) {
         // in the cut, never the chevron's past the line.
         const clipAt = (angle) => (chevron ? (strokeHalfWidthPx(weight, angle) - 0.5) / size : 0);
         const gate = mode === "end" ? null : segmentGate(layer, coords);
+        // On a curved line one leg is many drawn segments. "segments" means one arrow
+        // per LEG, so there it goes to the leg's middle segment, gated on the whole
+        // leg's length on screen.
+        const legs = f.properties.legs || null;
+        const legArrow = legs && gate && gate[0] === GATE_SEGMENT_PX
+            ? middleOfLegs(legs, coords) : null;
         let running = 0;
         let lastAngle = null;
         let lastSeg = 0;
@@ -369,10 +391,10 @@ export function buildArrowPoints(features) {
                 lastAngle = angle;
                 lastSeg = seg;
             }
-            if (gate) {
+            if (gate && (!legArrow || legArrow.has(i))) {
                 latlngs.push([(lat0 + lat1) / 2, (lon0 + lon1) / 2]);
                 angles.push(angle);
-                segLens.push(seg);
+                segLens.push(legArrow ? legArrow.get(i) : seg);
                 distSpans.push(running, running + seg);
                 gates.push(gate[0], gate[1]);
                 colors.push(color);
@@ -435,7 +457,7 @@ export function arrowTimeAttrs(arrows, layerPos, meta) {
 // The always-visible defaults wireTimeAttributes would set: a decorated bucket
 // with no time layers still runs the deco shaders, whose window test must pass
 // for everything and whose layer slots must all read visible.
-function setAlwaysVisible(gl, program) {
+export function setAlwaysVisible(gl, program) {
     const span = gl.getAttribLocation(program, "aTimeSpan");
     const dur = gl.getAttribLocation(program, "aDuration");
     const layerLoc = gl.getAttribLocation(program, "aLayer");
@@ -451,7 +473,7 @@ function setAlwaysVisible(gl, program) {
     if (vis) gl.uniform1fv(vis, new Float32Array(LAYER_SLOTS).fill(1));
 }
 
-function bindArray(gl, program, name, data, size) {
+export function bindArray(gl, program, name, data, size) {
     const loc = gl.getAttribLocation(program, name);
     if (loc < 0) throw new Error(`${name} missing from the linked program`);
     const buf = gl.createBuffer();

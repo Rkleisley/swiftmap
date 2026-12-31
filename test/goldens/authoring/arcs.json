@@ -1,0 +1,409 @@
+{
+ "buffers": {
+  "layer_2": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcA=",
+  "layer_2::offsets": "AAAAAAIAAAA=",
+  "layer_3": "ZmZmZmbmMkAzMzMzMzNSQDMzMzMzMylAZmZmZmamRUBmZmZmZuY9QM3MzMzMTEBAAAAAAAAAQkCamZmZmZkVwA==",
+  "layer_3::offsets": "AAAAAAQAAAA=",
+  "layer_4": "zczMzMzM9D8zMzMzM/NZQM3MzMzMTDZAzczMzMyMXEDNzMzMzEw2QM3MzMzMjFxAzczMzMzM9D8zMzMzM/NZQA==",
+  "layer_4::offsets": "AAAAAAIAAAAEAAAA",
+  "layer_5": "mpmZmZkZMsDNzMzMzExmQJqZmZmZmSvAmpmZmZl5ZcA=",
+  "layer_5::offsets": "AAAAAAIAAAA="
+ },
+ "doc": "add_arc: a great circle over the dateline, a waypoint route, a bow.",
+ "ops": [
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+     "id": "layer_0",
+     "layer_group": "Basemaps",
+     "max_native_zoom": 19,
+     "max_zoom": 22,
+     "name": "Open Street Map",
+     "type": "basemap",
+     "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "attribution": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+     "id": "layer_1",
+     "layer_group": "Basemaps",
+     "max_native_zoom": 16,
+     "max_zoom": 22,
+     "name": "World Gray Canvas",
+     "type": "basemap",
+     "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+     "visible": false
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcA=",
+   "op": {
+    "id": "layer_2",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAIAAAA=",
+   "op": {
+    "id": "layer_2::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "arrows": "end",
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       33.7,
+       139.8
+      ],
+      [
+       47.702261,
+       241.8
+      ]
+     ],
+     "color": "#3388ff",
+     "curve": "great_circle",
+     "feature_count": 1,
+     "id": "layer_2",
+     "layer_group": "Line Group",
+     "name": "Pacific",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "ZmZmZmbmMkAzMzMzMzNSQDMzMzMzMylAZmZmZmamRUBmZmZmZuY9QM3MzMzMTEBAAAAAAAAAQkCamZmZmZkVwA==",
+   "op": {
+    "id": "layer_3",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAQAAAA=",
+   "op": {
+    "id": "layer_3::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       12.6,
+       -5.4
+      ],
+      [
+       36.000047,
+       72.8
+      ]
+     ],
+     "color": "#3388ff",
+     "curve": "great_circle",
+     "feature_count": 1,
+     "id": "layer_3",
+     "layer_group": "Line Group",
+     "name": "Suez",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "zczMzMzM9D8zMzMzM/NZQM3MzMzMTDZAzczMzMyMXEDNzMzMzEw2QM3MzMzMjFxAzczMzMzM9D8zMzMzM/NZQA==",
+   "op": {
+    "id": "layer_4",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAIAAAAEAAAA",
+   "op": {
+    "id": "layer_4::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bend": 0.2,
+     "bounds": [
+      [
+       1.3,
+       103.117384
+      ],
+      [
+       22.3,
+       114.882616
+      ]
+     ],
+     "color": "#3388ff",
+     "curve": "bow",
+     "feature_count": 2,
+     "id": "layer_4",
+     "layer_group": "Line Group",
+     "name": "Pair",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "mpmZmZkZMsDNzMzMzExmQJqZmZmZmSvAmpmZmZl5ZcA=",
+   "op": {
+    "id": "layer_5",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAIAAAA=",
+   "op": {
+    "id": "layer_5::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bend": -0.35,
+     "bounds": [
+      [
+       -19.573853,
+       178.4
+      ],
+      [
+       -13.8,
+       188.2
+      ]
+     ],
+     "color": "#3388ff",
+     "curve": "bow",
+     "feature_count": 1,
+     "id": "layer_5",
+     "layer_group": "Line Group",
+     "name": "Fiji",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3
+    },
+    "op": "add"
+   }
+  }
+ ],
+ "scenario": "arcs",
+ "state": {
+  "auto_sync": true,
+  "center": [
+   36.0,
+   -5.35
+  ],
+  "crs": "EPSG:3857",
+  "draw_config": {},
+  "draw_seq": 0,
+  "drawings": [],
+  "fit_bounds_request": {
+   "bounds": [
+    [
+     -19.573853,
+     -5.4
+    ],
+    [
+     47.702261,
+     241.8
+    ]
+   ],
+   "max_zoom": 15,
+   "padding": 30,
+   "seq": 4,
+   "zoom_offset": 0
+  },
+  "group_configs": {
+   "Basemaps": {
+    "multi_select": false
+   },
+   "Line Group": {
+    "multi_select": true
+   }
+  },
+  "height": "",
+  "layers": [
+   {
+    "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+    "id": "layer_0",
+    "layer_group": "Basemaps",
+    "max_native_zoom": 19,
+    "max_zoom": 22,
+    "name": "Open Street Map",
+    "type": "basemap",
+    "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "visible": true
+   },
+   {
+    "attribution": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    "id": "layer_1",
+    "layer_group": "Basemaps",
+    "max_native_zoom": 16,
+    "max_zoom": 22,
+    "name": "World Gray Canvas",
+    "type": "basemap",
+    "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "visible": false
+   },
+   {
+    "arrows": "end",
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      33.7,
+      139.8
+     ],
+     [
+      47.702261,
+      241.8
+     ]
+    ],
+    "color": "#3388ff",
+    "curve": "great_circle",
+    "feature_count": 1,
+    "id": "layer_2",
+    "layer_group": "Line Group",
+    "name": "Pacific",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      12.6,
+      -5.4
+     ],
+     [
+      36.000047,
+      72.8
+     ]
+    ],
+    "color": "#3388ff",
+    "curve": "great_circle",
+    "feature_count": 1,
+    "id": "layer_3",
+    "layer_group": "Line Group",
+    "name": "Suez",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bend": 0.2,
+    "bounds": [
+     [
+      1.3,
+      103.117384
+     ],
+     [
+      22.3,
+      114.882616
+     ]
+    ],
+    "color": "#3388ff",
+    "curve": "bow",
+    "feature_count": 2,
+    "id": "layer_4",
+    "layer_group": "Line Group",
+    "name": "Pair",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bend": -0.35,
+    "bounds": [
+     [
+      -19.573853,
+      178.4
+     ],
+     [
+      -13.8,
+      188.2
+     ]
+    ],
+    "color": "#3388ff",
+    "curve": "bow",
+    "feature_count": 1,
+    "id": "layer_5",
+    "layer_group": "Line Group",
+    "name": "Fiji",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3
+   }
+  ],
+  "layers_control_config": {},
+  "legend_config": {},
+  "logo_config": {},
+  "scale_config": {},
+  "show_click_coordinates": false,
+  "show_draw": false,
+  "show_legend": false,
+  "show_logo": false,
+  "show_scale": false,
+  "sync_trigger": 0,
+  "time_config": {},
+  "time_current": 0.0,
+  "zoom": 10
+ }
+}

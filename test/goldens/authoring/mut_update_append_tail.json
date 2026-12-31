@@ -3,7 +3,7 @@
   "layer_2": "AAAAAAAAQkAzMzMzMzMVwM3MzMzMDEJAzczMzMzMFMCamZmZmRlCQGZmZmZmZhTA",
   "layer_2::colors": "SCR0/7zfKv8ikIz/"
  },
- "doc": "Append under a FIXED colour range: existing values cannot move, so the\n    colors buffer ships as a tail beside the coordinates.",
+ "doc": "Append under a FIXED colour range: existing values cannot move, so the\ncolors buffer ships as a tail beside the coordinates.",
  "ops": [
   {
    "buffer": null,
@@ -70,8 +70,7 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
+     "color_col_stroke": true,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "legend": {
@@ -93,7 +92,6 @@
       "vmin": 0
      },
      "name": "Feed",
-     "opacity": 1.0,
      "properties": {
       "value": [
        10.0,
@@ -102,8 +100,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -229,8 +226,7 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
+    "color_col_stroke": true,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "legend": {
@@ -252,7 +248,6 @@
      "vmin": 0
     },
     "name": "Feed",
-    "opacity": 1.0,
     "properties": {
      "value": [
       10.0,
@@ -262,8 +257,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

@@ -7,7 +7,7 @@
   "layer_4": "AAAAAAAAQkAzMzMzMzMVwGZmZmZmBkJAAAAAAAAAFcDNzMzMzAxCQM3MzMzMzBTA",
   "layer_4::offsets": "AAAAAAMAAAA="
  },
- "doc": "Arrows in the line's colour by default; arrow_color sets one for the layer;\n    arrow_style='chevron' cuts them into the stroke (recorded only when chosen).",
+ "doc": "Arrows in the line's colour by default; arrow_color sets one for the layer;\narrow_style='chevron' cuts them into the stroke (recorded only when chosen).",
  "ops": [
   {
    "buffer": null,

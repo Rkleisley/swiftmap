@@ -3,7 +3,7 @@
   "layer_2": "mpmZmZkZQkBmZmZmZmYUwGZmZmZmJkJAAAAAAAAAFMAzMzMzMzNCQJqZmZmZmRPA",
   "layer_2::colors": "RAFU/yKQjP/95yX/"
  },
- "doc": "update_layer(data=...): same identity, new data, every derived piece\n    re-derived -- buffers in full, one replace.",
+ "doc": "update_layer(data=...): same identity, new data, every derived piece\nre-derived -- buffers in full, one replace.",
  "ops": [
   {
    "buffer": null,
@@ -70,8 +70,7 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
+     "color_col_stroke": true,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "legend": {
@@ -93,7 +92,6 @@
       "vmin": 1
      },
      "name": "Feed",
-     "opacity": 1.0,
      "properties": {
       "value": [
        1.0,
@@ -102,8 +100,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -140,8 +137,7 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
+     "color_col_stroke": true,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "legend": {
@@ -163,7 +159,6 @@
       "vmin": 2
      },
      "name": "Feed",
-     "opacity": 1.0,
      "properties": {
       "value": [
        2.0,
@@ -173,8 +168,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "replace"
    }
@@ -253,8 +247,7 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
+    "color_col_stroke": true,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "legend": {
@@ -276,7 +269,6 @@
      "vmin": 2
     },
     "name": "Feed",
-    "opacity": 1.0,
     "properties": {
      "value": [
       2.0,
@@ -286,8 +278,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

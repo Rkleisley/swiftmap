@@ -128,6 +128,21 @@ export function parseColor(colorStr, fallbackHex = "#3388ff") {
     return { r: rgb.r, g: rgb.g, b: rgb.b };
 }
 
+// The alpha a colour string states -- '#rrggbbaa', '#rgba', 'rgba(r, g, b, a)' -- or
+// null when it states none. parseColor drops it: lines and areas carry theirs in
+// opacity and fill_opacity.
+export function colorAlpha(colorStr) {
+    if (typeof colorStr !== "string") return null;
+    const s = colorStr.trim();
+    const hex = /^#(?:[0-9a-f]{3}([0-9a-f])|[0-9a-f]{6}([0-9a-f]{2}))$/i.exec(s);
+    if (hex) return hex[1] ? parseInt(hex[1], 16) / 15 : parseInt(hex[2], 16) / 255;
+    if (/^transparent$/i.test(s)) return 0;
+    const fn = /^(?:rgb|hsl)a?\([^,/]+[,\s][^,/]+[,\s][^,/]+[,/]\s*([\d.]+)(%?)\s*\)$/i.exec(s);
+    if (!fn) return null;
+    const a = parseFloat(fn[1]) / (fn[2] ? 100 : 1);
+    return Number.isFinite(a) ? Math.min(1, a) : null;
+}
+
 const URL_ATTR_BEFORE = /(?:href|src)\s*=\s*['"]?$/i;
 const SAFE_URL = /^(?:https?:\/\/|mailto:|tel:|data:image\/|[./#?]|[\w.-]+(?:[/?#]|$))/i;
 

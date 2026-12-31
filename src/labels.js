@@ -6,7 +6,7 @@
 // without touching the GL buckets or their meta keys.
 
 import { isLayerEffectiveVisible } from "./patch.js";
-import { vectorCoords, lineParts } from "./layers.js";
+import { vectorCoords, lineParts } from "./linepath.js";
 import { windowFor, featureInWindow, effectiveDuration, timesFor } from "./timecontrol.js";
 import { isPacked, expandPacked, featureMask } from "./packed.js";
 

@@ -11,6 +11,9 @@ LINES = frozenset({"polyline"})
 AREAS = frozenset({"polygon", "circle"})
 GEOMETRY = POINTS | LINES | AREAS
 NOTHING = frozenset()
+# A circle marker has an interior and an outline, as an area does; a pin is one glyph.
+FILLED = AREAS | {"circle_markers"}
+STROKED = LINES | FILLED
 
 
 class StyleKey(NamedTuple):
@@ -43,27 +46,22 @@ class StyleKey(NamedTuple):
 # actually consumes so this table cannot quietly drift from the code it describes.
 STYLE_REGISTRY = {
     "color": StyleKey("color", GEOMETRY, GEOMETRY),
-    "fill_color": StyleKey("fillColor", AREAS, AREAS),
-    "fill_opacity": StyleKey("fillOpacity", AREAS, AREAS),
-    "opacity": StyleKey(
-        "opacity", GEOMETRY, LINES | AREAS,
-        note="point layers take their alpha from the colour itself, e.g. rgba() or #rrggbbaa"),
-    "weight": StyleKey("weight", LINES | AREAS, LINES | AREAS),
+    "fill_color": StyleKey("fillColor", FILLED, FILLED),
+    "fill_opacity": StyleKey("fillOpacity", FILLED, FILLED),
+    "opacity": StyleKey("opacity", GEOMETRY, GEOMETRY),
+    "weight": StyleKey("weight", STROKED, STROKED),
     "radius": StyleKey(
         "radius", POINTS | {"circle"}, POINTS | {"circle"},
         note="pixels for point layers, metres for `circle`"),
 }
 
-# What to write instead, for the options a point layer does not draw. A point is one
-# solid disc in `color`, with no separate fill or outline, so the fill/stroke vocabulary
-# carried over from Leaflet's circleMarker has nowhere to go -- and "use color instead"
-# is the fix the caller actually needs.
-_POINT_NOTES = {
-    "fill_color": "a point is one solid disc drawn in `color`; pass the fill colour as "
-                  "color=",
-    "fill_opacity": "a point is one solid disc; put its alpha in the colour, e.g. "
-                    "color='#3388ff33' or 'rgba(51,136,255,0.2)'",
-    "weight": "a point is one solid disc with no outline; size it with radius=",
+# What to write instead, for the options a pin does not draw. A pin is one glyph in
+# `color`, with no separate fill or outline, and naming the fix is what the caller needs.
+_PIN_NOTES = {
+    "fill_color": "a pin is one glyph drawn in `color`; pass the fill colour as color=, "
+                  "or use add_circle_markers",
+    "fill_opacity": "a pin is one glyph; fade it with opacity=, or use add_circle_markers",
+    "weight": "a pin has no outline; use add_circle_markers for one",
 }
 
 # Canonical style option -> the key the frontend reads. The frontend uses Leaflet's
@@ -161,7 +159,7 @@ def warn_on_undrawn_options(styles: Iterable[str], method: str, layer_type: Opti
         spec = STYLE_REGISTRY.get(name)
         if spec is None or layer_type in spec.renders_on:
             continue
-        note = _POINT_NOTES.get(name) if layer_type in POINTS else None
+        note = _PIN_NOTES.get(name) if layer_type == "markers" else None
         note = note or spec.note
         detail = f" ({note})" if note else ""
         if layer_type not in spec.applies_to:

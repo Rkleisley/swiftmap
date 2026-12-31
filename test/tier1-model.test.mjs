@@ -73,6 +73,55 @@ const SCENARIOS = {
         { lat: [36.01, 36.011, 36.4], lon: [-5.31, -5.311, -5.0] },
         { name: "Sites", cluster: true, clusterRadius: 50, clusterMaxZoom: 15 }),
 
+    arcs: () => {
+        const m = createMapModel();
+        m.addArc([[35.6, 139.8], [33.7, -118.2]], { name: "Pacific", arrows: "end" });
+        m.addArc([[18.9, 72.8], [12.6, 43.3], [29.9, 32.6], [36.0, -5.4]], { name: "Suez" });
+        m.addArc([[[1.3, 103.8], [22.3, 114.2]], [[22.3, 114.2], [1.3, 103.8]]],
+                 { name: "Pair", curve: "bow" });
+        m.addArc([[-18.1, 178.4], [-13.8, -171.8]], { name: "Fiji", bend: -0.35 });
+        return m;
+    },
+
+    arc_table: () => {
+        const m = createMapModel();
+        m.addArc({ origin_lat: [20.0, 51.9, null], origin_lon: [77.0, 4.5, 1.0],
+                   dest_lat: [15.0, 40.7, 2.0], dest_lon: [-90.0, -74.0, 3.0],
+                   tonnes: [10, 30, 5] }, { name: "Trade", colorCol: "tonnes" });
+        m.addArc([{ a: 1, b: 170, c: 4, d: -170, v: "x" }],
+                 { name: "Named", fromLatCol: "a", fromLonCol: "b", toLatCol: "c", toLonCol: "d" });
+        m.updateLayer("Named", { data: [{ a: 2, b: 10, c: 5, d: 40, v: "y" }] });
+        return m;
+    },
+
+    line_dateline: () => {
+        const m = createMapModel();
+        m.addLine([[35.6, 139.8], [21.3, -157.9], [33.7, -118.2]], { name: "East" });
+        m.addLine([[10.0, -170.1], [12.0, 175.3], [11.0, -179.2]], { name: "West" });
+        m.addLine("MULTILINESTRING ((179 1, -179 2), (-178 3, -177 4))", { name: "Parts" });
+        m.addLine([[35.6, 139.8], [33.7, -118.2]], { name: "Long way", wrapDateline: false });
+        m.addLine([[0, -180], [0, 180]], { name: "Equator" });
+        return m;
+    },
+
+    points_outlined: () => {
+        const m = createMapModel();
+        const pts = { lat: [36.01, 36.05], lon: [-5.31, -5.25], v: [1, 2] };
+        m.addCircleMarkers(pts, { name: "Hollow", color: "#d62728", fillOpacity: 0 });
+        m.addCircleMarkers(pts, { name: "Ports", color: "#000080", fillColor: "#ffffff", weight: 3 });
+        m.addCircleMarkers(pts, { name: "Faded", opacity: 0.4 });
+        m.addCircleMarkers(pts, { name: "Rings", colorCol: "v", fillOpacity: 0 });
+        m.addCircleMarkers(pts, { name: "Bordered", colorCol: "v", color: "#222222", weight: 1 });
+        return m;
+    },
+
+    basemap_visible: () => {
+        const m = createMapModel();
+        m.addBasemap("Esri.WorldImagery", { visible: true });
+        m.addBasemap("OpenTopoMap");
+        return m;
+    },
+
     line_arrows_dash: () => createMapModel().addLine(
         [[36.00, -5.30], [36.05, -5.25], [36.10, -5.20]],
         { name: "Flow", arrows: true, dash: "8 4", color: "#0055ff" }),

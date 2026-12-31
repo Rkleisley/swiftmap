@@ -66,12 +66,9 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Field",
      "name": "Survey",
-     "opacity": 1.0,
      "properties": {
       "site": [
        "A"
@@ -79,8 +76,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -123,11 +119,8 @@
         ]
        ],
        "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
        "id": "layer_2",
        "name": "Survey",
-       "opacity": 1.0,
        "properties": {
         "site": [
          "A"
@@ -135,8 +128,7 @@
        },
        "radius": 10,
        "type": "circle_markers",
-       "visible": true,
-       "weight": 3
+       "visible": true
       },
       {
        "autobind_popup": true,
@@ -211,11 +203,8 @@
         ]
        ],
        "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
        "id": "layer_2",
        "name": "Survey",
-       "opacity": 1.0,
        "properties": {
         "site": [
          "A"
@@ -223,8 +212,7 @@
        },
        "radius": 10,
        "type": "circle_markers",
-       "visible": true,
-       "weight": 3
+       "visible": true
       },
       {
        "autobind_popup": true,
@@ -369,11 +357,8 @@
        ]
       ],
       "color": "#3388ff",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
       "id": "layer_2",
       "name": "Survey",
-      "opacity": 1.0,
       "properties": {
        "site": [
         "A"
@@ -381,8 +366,7 @@
       },
       "radius": 10,
       "type": "circle_markers",
-      "visible": true,
-      "weight": 3
+      "visible": true
      },
      {
       "autobind_popup": true,

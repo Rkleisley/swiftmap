@@ -3435,3 +3435,78 @@ suite("a colours-only change recolours in place: same instances, no re-triangula
         assert.deepEqual(errors, []);
     }, "widget-packed.html", ".leaflet-polygons-pane canvas");
 });
+
+// One map on the page over a host stub, for the suites below.
+async function mountMap(page, id, state) {
+    await page.evaluate(async ([elId, given]) => {
+        const m = await import("/dist/anywidget.js");
+        const el = document.createElement("div");
+        el.id = elId;
+        el.style.cssText = "width:600px;height:300px;position:fixed;left:0;top:0;"
+            + "z-index:9999;background:#fff";
+        document.body.appendChild(el);
+        const buffers = Object.fromEntries(Object.entries(given.coords).map(
+            ([k, v]) => [k, new DataView(new Float64Array(v).buffer)]));
+        const model = m.createHostStub({
+            layers: given.layers, group_configs: {}, coordinate_buffers: buffers,
+            center: given.center, zoom: given.zoom, crs: "EPSG:3857",
+            auto_sync: true, sync_trigger: 0, show_logo: false,
+        }, { comm: null });
+        window[elId] = model;
+        await m.default.render({ model, el });
+    }, [id, state]);
+    await page.waitForTimeout(1200);
+}
+
+suite("an arc over the dateline is whole at the dateline, and answers a click there", async () => {
+    await withPage(async (page, errors) => {
+        const warnings = [];
+        page.on("console", m => { if (m.text().includes("[SwiftMap]")) warnings.push(m.text()); });
+        await mountMap(page, "arcmap", {
+            layers: [{ id: "arc", type: "polyline", name: "Arc", layer_group: "L",
+                       visible: true, color: "#ff0000", weight: 4, opacity: 1,
+                       curve: "great_circle", arrows: "segments", properties: {} }],
+            coords: { arc: [0, 170, 0, -170] }, center: [0, 180], zoom: 4,
+        });
+        const box = await page.locator("#arcmap .leaflet-container").boundingBox();
+        // 170 and 190 are 227 px to either side at zoom 4: both sides of 180 answer.
+        for (const dx of [-80, 80]) {
+            await page.evaluate(() => window.arcmap.set("clicked_layer_id", null));
+            await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2);
+            await page.waitForTimeout(400);
+            assert.equal(await page.evaluate(() => window.arcmap.get("clicked_layer_id")),
+                "arc", `${dx} px from the dateline`);
+        }
+        assert.deepEqual([errors, warnings], [[], []]);
+    });
+});
+
+suite("a hollow point draws a ring and leaves its middle clear", async () => {
+    await withPage(async (page, errors) => {
+        const warnings = [];
+        page.on("console", m => { if (m.text().includes("[SwiftMap]")) warnings.push(m.text()); });
+        const point = (extra) => ({
+            layers: [{ id: "p", type: "circle_markers", name: "P", layer_group: "L",
+                       visible: true, color: "#ff0000", radius: 60, properties: {}, ...extra }],
+            coords: { p: [36, -5] }, center: [36, -5], zoom: 8,
+        });
+        const shots = async (id, extra) => {
+            await mountMap(page, id, point(extra));
+            const box = await page.locator(`#${id} .leaflet-container`).boundingBox();
+            const x = box.x + box.width / 2, y = box.y + box.height / 2;
+            const clip = (dx) => page.screenshot({ clip: { x: x + dx - 2, y: y - 2, width: 4, height: 4 } });
+            const out = { middle: await clip(0), edge: await clip(27), outside: await clip(60) };
+            await page.evaluate((e) => document.getElementById(e).remove(), id);
+            return out;
+        };
+        const same = (a, b) => Buffer.compare(a, b) === 0;
+        const solid = await shots("solid", {});
+        assert.ok(!same(solid.middle, solid.outside), "a plain disc is filled");
+        const hollow = await shots("hollow", { fillOpacity: 0, weight: 6 });
+        assert.ok(same(hollow.middle, hollow.outside), "nothing in the middle");
+        assert.ok(!same(hollow.edge, hollow.outside), "and a ring around it");
+        const filled = await shots("filled", { fillColor: "#0000ff", weight: 6 });
+        assert.ok(!same(filled.middle, filled.edge), "fill and outline are two colours");
+        assert.deepEqual([errors, warnings], [[], []]);
+    });
+});

@@ -1,0 +1,557 @@
+{
+ "buffers": {
+  "layer_2": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+  "layer_3": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+  "layer_4": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+  "layer_5": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+  "layer_5::colors": "RAFU//3nJf8=",
+  "layer_6": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+  "layer_6::colors": "RAFU//3nJf8="
+ },
+ "doc": "Hollow, filled and faded points, and which part color_col colours.",
+ "ops": [
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+     "id": "layer_0",
+     "layer_group": "Basemaps",
+     "max_native_zoom": 19,
+     "max_zoom": 22,
+     "name": "Open Street Map",
+     "type": "basemap",
+     "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "attribution": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+     "id": "layer_1",
+     "layer_group": "Basemaps",
+     "max_native_zoom": 16,
+     "max_zoom": 22,
+     "name": "World Gray Canvas",
+     "type": "basemap",
+     "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+     "visible": false
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+   "op": {
+    "id": "layer_2",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       36.01,
+       -5.31
+      ],
+      [
+       36.05,
+       -5.25
+      ]
+     ],
+     "color": "#d62728",
+     "fillOpacity": 0,
+     "id": "layer_2",
+     "layer_group": "Circle Markers Group",
+     "name": "Hollow",
+     "properties": {
+      "v": [
+       1,
+       2
+      ]
+     },
+     "radius": 10,
+     "type": "circle_markers",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+   "op": {
+    "id": "layer_3",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       36.01,
+       -5.31
+      ],
+      [
+       36.05,
+       -5.25
+      ]
+     ],
+     "color": "#000080",
+     "fillColor": "#ffffff",
+     "id": "layer_3",
+     "layer_group": "Circle Markers Group",
+     "name": "Ports",
+     "properties": {
+      "v": [
+       1,
+       2
+      ]
+     },
+     "radius": 10,
+     "type": "circle_markers",
+     "visible": true,
+     "weight": 3
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+   "op": {
+    "id": "layer_4",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       36.01,
+       -5.31
+      ],
+      [
+       36.05,
+       -5.25
+      ]
+     ],
+     "color": "#3388ff",
+     "id": "layer_4",
+     "layer_group": "Circle Markers Group",
+     "name": "Faded",
+     "opacity": 0.4,
+     "properties": {
+      "v": [
+       1,
+       2
+      ]
+     },
+     "radius": 10,
+     "type": "circle_markers",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+   "op": {
+    "id": "layer_5",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "RAFU//3nJf8=",
+   "op": {
+    "id": "layer_5::colors",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       36.01,
+       -5.31
+      ],
+      [
+       36.05,
+       -5.25
+      ]
+     ],
+     "color": "#3388ff",
+     "color_col_stroke": true,
+     "fillOpacity": 0,
+     "id": "layer_5",
+     "layer_group": "Circle Markers Group",
+     "legend": {
+      "anchors": [
+       "#440154",
+       "#482878",
+       "#3e4989",
+       "#31688e",
+       "#26828e",
+       "#1f9e89",
+       "#35b779",
+       "#6ece58",
+       "#b5de2b",
+       "#fde725"
+      ],
+      "field": "v",
+      "kind": "ramp",
+      "vmax": 2,
+      "vmin": 1
+     },
+     "name": "Rings",
+     "properties": {
+      "v": [
+       1,
+       2
+      ]
+     },
+     "radius": 10,
+     "type": "circle_markers",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "4XoUrkcBQkA9CtejcD0VwGZmZmZmBkJAAAAAAAAAFcA=",
+   "op": {
+    "id": "layer_6",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "RAFU//3nJf8=",
+   "op": {
+    "id": "layer_6::colors",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       36.01,
+       -5.31
+      ],
+      [
+       36.05,
+       -5.25
+      ]
+     ],
+     "color": "#222222",
+     "id": "layer_6",
+     "layer_group": "Circle Markers Group",
+     "legend": {
+      "anchors": [
+       "#440154",
+       "#482878",
+       "#3e4989",
+       "#31688e",
+       "#26828e",
+       "#1f9e89",
+       "#35b779",
+       "#6ece58",
+       "#b5de2b",
+       "#fde725"
+      ],
+      "field": "v",
+      "kind": "ramp",
+      "vmax": 2,
+      "vmin": 1
+     },
+     "name": "Bordered",
+     "properties": {
+      "v": [
+       1,
+       2
+      ]
+     },
+     "radius": 10,
+     "type": "circle_markers",
+     "visible": true,
+     "weight": 1
+    },
+    "op": "add"
+   }
+  }
+ ],
+ "scenario": "points_outlined",
+ "state": {
+  "auto_sync": true,
+  "center": [
+   36.0,
+   -5.35
+  ],
+  "crs": "EPSG:3857",
+  "draw_config": {},
+  "draw_seq": 0,
+  "drawings": [],
+  "fit_bounds_request": {
+   "bounds": [
+    [
+     36.01,
+     -5.31
+    ],
+    [
+     36.05,
+     -5.25
+    ]
+   ],
+   "max_zoom": 15,
+   "padding": 30,
+   "seq": 5,
+   "zoom_offset": 0
+  },
+  "group_configs": {
+   "Basemaps": {
+    "multi_select": false
+   },
+   "Circle Markers Group": {
+    "multi_select": true
+   }
+  },
+  "height": "",
+  "layers": [
+   {
+    "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+    "id": "layer_0",
+    "layer_group": "Basemaps",
+    "max_native_zoom": 19,
+    "max_zoom": 22,
+    "name": "Open Street Map",
+    "type": "basemap",
+    "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "visible": true
+   },
+   {
+    "attribution": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    "id": "layer_1",
+    "layer_group": "Basemaps",
+    "max_native_zoom": 16,
+    "max_zoom": 22,
+    "name": "World Gray Canvas",
+    "type": "basemap",
+    "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "visible": false
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      36.01,
+      -5.31
+     ],
+     [
+      36.05,
+      -5.25
+     ]
+    ],
+    "color": "#d62728",
+    "fillOpacity": 0,
+    "id": "layer_2",
+    "layer_group": "Circle Markers Group",
+    "name": "Hollow",
+    "properties": {
+     "v": [
+      1,
+      2
+     ]
+    },
+    "radius": 10,
+    "type": "circle_markers",
+    "visible": true
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      36.01,
+      -5.31
+     ],
+     [
+      36.05,
+      -5.25
+     ]
+    ],
+    "color": "#000080",
+    "fillColor": "#ffffff",
+    "id": "layer_3",
+    "layer_group": "Circle Markers Group",
+    "name": "Ports",
+    "properties": {
+     "v": [
+      1,
+      2
+     ]
+    },
+    "radius": 10,
+    "type": "circle_markers",
+    "visible": true,
+    "weight": 3
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      36.01,
+      -5.31
+     ],
+     [
+      36.05,
+      -5.25
+     ]
+    ],
+    "color": "#3388ff",
+    "id": "layer_4",
+    "layer_group": "Circle Markers Group",
+    "name": "Faded",
+    "opacity": 0.4,
+    "properties": {
+     "v": [
+      1,
+      2
+     ]
+    },
+    "radius": 10,
+    "type": "circle_markers",
+    "visible": true
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      36.01,
+      -5.31
+     ],
+     [
+      36.05,
+      -5.25
+     ]
+    ],
+    "color": "#3388ff",
+    "color_col_stroke": true,
+    "fillOpacity": 0,
+    "id": "layer_5",
+    "layer_group": "Circle Markers Group",
+    "legend": {
+     "anchors": [
+      "#440154",
+      "#482878",
+      "#3e4989",
+      "#31688e",
+      "#26828e",
+      "#1f9e89",
+      "#35b779",
+      "#6ece58",
+      "#b5de2b",
+      "#fde725"
+     ],
+     "field": "v",
+     "kind": "ramp",
+     "vmax": 2,
+     "vmin": 1
+    },
+    "name": "Rings",
+    "properties": {
+     "v": [
+      1,
+      2
+     ]
+    },
+    "radius": 10,
+    "type": "circle_markers",
+    "visible": true
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      36.01,
+      -5.31
+     ],
+     [
+      36.05,
+      -5.25
+     ]
+    ],
+    "color": "#222222",
+    "id": "layer_6",
+    "layer_group": "Circle Markers Group",
+    "legend": {
+     "anchors": [
+      "#440154",
+      "#482878",
+      "#3e4989",
+      "#31688e",
+      "#26828e",
+      "#1f9e89",
+      "#35b779",
+      "#6ece58",
+      "#b5de2b",
+      "#fde725"
+     ],
+     "field": "v",
+     "kind": "ramp",
+     "vmax": 2,
+     "vmin": 1
+    },
+    "name": "Bordered",
+    "properties": {
+     "v": [
+      1,
+      2
+     ]
+    },
+    "radius": 10,
+    "type": "circle_markers",
+    "visible": true,
+    "weight": 1
+   }
+  ],
+  "layers_control_config": {},
+  "legend_config": {},
+  "logo_config": {},
+  "scale_config": {},
+  "show_click_coordinates": false,
+  "show_draw": false,
+  "show_legend": false,
+  "show_logo": false,
+  "show_scale": false,
+  "sync_trigger": 0,
+  "time_config": {},
+  "time_current": 0.0,
+  "zoom": 10
+ }
+}

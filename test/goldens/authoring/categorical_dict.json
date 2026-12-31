@@ -3,7 +3,7 @@
   "layer_2": "AAAAAAAAQkAzMzMzMzMVwM3MzMzMDEJAzczMzMzMFMCamZmZmRlCQGZmZmZmZhTA",
   "layer_2::colors": "/wAA//+qAP8SNFb/"
  },
- "doc": "A {value: colour} mapping: its order in the legend, a declared value the\n    data has not delivered still listed, an unmapped value on the fallback.",
+ "doc": "A {value: colour} mapping: its order in the legend, a declared value the\ndata has not delivered still listed, an unmapped value on the fallback.",
  "ops": [
   {
    "buffer": null,
@@ -70,8 +70,6 @@
       ]
      ],
      "color": "#123456",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "legend": {
@@ -97,7 +95,6 @@
       "kind": "categories"
      },
      "name": "Risk",
-     "opacity": 1.0,
      "properties": {
       "risk": [
        "high",
@@ -107,8 +104,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -187,8 +183,6 @@
      ]
     ],
     "color": "#123456",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "legend": {
@@ -214,7 +208,6 @@
      "kind": "categories"
     },
     "name": "Risk",
-    "opacity": 1.0,
     "properties": {
      "risk": [
       "high",
@@ -224,8 +217,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

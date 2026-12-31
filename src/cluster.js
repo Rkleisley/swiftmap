@@ -11,8 +11,9 @@
 // never per frame: panning moves badges through Leaflet's own pane transform.
 import { L } from "./libs.js";
 import { mercatorX, mercatorY } from "./heat.js";
-import { getIndexedProperties, pointStyler, setupGlifyProjection, followFlights } from "./layers.js";
+import { getIndexedProperties, pointStyler, attachRings, setupGlifyProjection, followFlights } from "./layers.js";
 import { pinShader } from "./shaders.js";
+import { RING_FRAGMENT, ringVertexShader } from "./pointring.js";
 import { bindPopup } from "./utils.js";
 import { featureMask } from "./packed.js";
 
@@ -227,6 +228,7 @@ export function createClusterLayer(layer, latlonView, coordinateBuffers, onFeatu
                 // before this instance can relearn it.
                 const dataIndex = new Map(data.map((p, k) => [p, k]));
                 const styles = singles.map(i => styleOf(i));
+                const anyRing = styles.some(s => s.ring);
                 this.glSingles = L.glify.points({
                     map,
                     data,
@@ -237,6 +239,8 @@ export function createClusterLayer(layer, latlonView, coordinateBuffers, onFeatu
                     color: (k) => styles[k].colorRGB,
                     ...(layer.type === "markers"
                         ? { fragmentShaderSource: () => pinShader } : {}),
+                    ...(anyRing ? { vertexShaderSource: () => ringVertexShader(),
+                                    fragmentShaderSource: () => RING_FRAGMENT } : {}),
                     click: (e, point) => {
                         const k = dataIndex.get(point) ?? -1;
                         if (k < 0) return;
@@ -252,6 +256,7 @@ export function createClusterLayer(layer, latlonView, coordinateBuffers, onFeatu
                 // The map's CRS, not glify's built-in web-mercator math -- on
                 // an EPSG:4326 map the singles were drawn somewhere else.
                 setupGlifyProjection(this.glSingles);
+                if (anyRing) attachRings(this.glSingles, styles.length, (k) => styles[k]);
             }
         },
     });
@@ -264,7 +269,9 @@ export function createClusterLayer(layer, latlonView, coordinateBuffers, onFeatu
 // would land in state and never repaint (the meta-key lesson, again).
 export function clusterMetaKey(layer) {
     return JSON.stringify([layer.cluster_radius || 60, layer.cluster_max_zoom ?? null,
-        layer.radius ?? null, layer.color || null,
+        layer.radius ?? null, layer.color || null, layer.fillColor ?? null,
+        layer.fillOpacity ?? null, layer.weight ?? null, layer.opacity ?? null,
+        layer.color_col_stroke ?? null,
         layer.highlight_style ?? null, layer.style_overrides ?? null,
         layer.feature_styles ?? null, layer.feature_filter ?? null]);
 }

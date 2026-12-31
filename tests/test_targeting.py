@@ -488,9 +488,11 @@ def test_an_undrawable_option_warns_but_is_kept(m):
     Kept rather than dropped, so it starts working if the renderer later learns to draw
     it -- the same contract the style registry sets for add_*.
     """
-    with pytest.warns(SwiftMapWarning, match="'weight' does not apply to circle_markers"):
-        m.highlight("Survey", color="#ffcc00", weight=6, types="circle_markers")
-    assert subs(m)["circle_markers"]["highlight_style"]["weight"] == 6
+    with pytest.warns(SwiftMapWarning, match="'weight' does not apply to markers"):
+        from swiftmap import Map
+        pins = Map().add_markers([[36.0, -5.3]], name="Pins")
+        pins.highlight("Pins", color="#ffcc00", weight=6)
+    assert pins.get_layer("Pins")["highlight_style"]["weight"] == 6
 
 
 def test_highlighting_nothing_warns(m):

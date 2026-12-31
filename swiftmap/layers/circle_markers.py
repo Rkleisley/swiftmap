@@ -70,16 +70,21 @@ def add_circle_markers(
         If False, configures the parent layer group to act as mutually exclusive radio buttons.
     **kwargs
         Additional visual attributes:
-        - color : str, default '#3388ff' - The point's colour. Each point is one
-          solid WebGL disc, so this is its whole look: put transparency in the colour
-          itself, '#rrggbbaa' or 'rgba(r, g, b, a)' (e.g. '#3388ff33' for 20%).
-        - fill_color, fill_opacity, weight, opacity - Accepted for Leaflet familiarity,
-          NOT drawn on point layers (a SwiftMapWarning says so). Use `color` with an
-          alpha instead, and `radius` for size.
+        - color : str, default '#3388ff' - The point's colour: a solid disc. With any
+          of the next three options, the colour of its outline instead. An alpha in the
+          colour is drawn ('#3388ff33', 'rgba(51, 136, 255, 0.2)').
+        - fill_color : str - Interior colour, inside an outline. Defaults to `color`.
+        - fill_opacity : float - Interior opacity, 0.0 to 1.0; 1.0 if only another of
+          these is given. `fill_opacity=0` is a hollow point: a ring in `color`.
+        - weight : float - Outline width in pixels, drawn inside the radius; 2 if only
+          another of these is given. `weight=0` with a `fill_color` draws no outline.
+        - opacity : float - Opacity of the disc, or of the outline when there is one.
         - label : str - Permanent text on each point: a column name labels each point
           from its own value, anything else is the literal text. DOM elements, so
           meant for site-scale layers -- a warning fires past 1000.
-        - color_col : str - Column whose values colour each point through a colormap.
+        - color_col : str - Column whose values colour each point through a colormap:
+          fill and outline alike. An explicit `color` keeps the outline, an explicit
+          `fill_color` the interior.
         - colormap : str, list, callable or dict - A built-in name: 'viridis'
           (default), 'plasma', 'inferno', 'magma', 'turbo', 'coolwarm', 'blues', 'reds',
           'greens', 'greys', or the categorical 'swift10'; a name registered with
@@ -118,6 +123,9 @@ def add_circle_markers(
     >>> m = Map()
     >>> df = pd.DataFrame({"lat": [36.01, 36.02], "lon": [-5.36, -5.35], "status": ["Active", "Inactive"]})
     >>> m.add_circle_markers(df, radius=8, color="blue", layer_group=["Status", "status"])
+    >>> # Hollow points, and white ones with a coloured outline
+    >>> m.add_circle_markers(df, color="crimson", fill_opacity=0, name="Approximate")
+    >>> m.add_circle_markers(df, color="navy", fill_color="white", weight=3, name="Ports")
     """
     group_multi_select = kwargs.pop("multi_select", group_multi_select)
 
@@ -154,8 +162,9 @@ def add_circle_markers(
 
     layer_style, feature_styles = resolve_styles(
         explicit_style, static_style, props, num_points,
-        {"color": "#3388ff", "fill_color": "#3388ff", "fill_opacity": 0.2,
-         "weight": 3, "opacity": 1.0})
+        # Only the colour: a fill, outline or opacity on the config is what turns the
+        # solid disc into an outlined one, so a default here would restyle every point.
+        {"color": "#3388ff"})
 
     # Data-driven styling rides binary buffers under "<id>::colors" / "<id>::radii",
     # never per-feature style dicts -- at millions of points, style dicts in the
@@ -261,6 +270,9 @@ def add_circle_markers(
                 popup=popup, tooltip=tooltip),
             "radius": radius,
             **layer_style,
+            # color_col colours the outline too, unless color= was given: the polygon rule.
+            **({"color_col_stroke": True}
+               if colors_u8 is not None and "color" not in explicit_style else {}),
             "properties": sub_props_copy,
             "autobind_popup": bool(popup),
             "autobind_tooltip": bool(tooltip),

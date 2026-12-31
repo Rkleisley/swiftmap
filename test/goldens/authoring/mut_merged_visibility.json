@@ -10,7 +10,7 @@
   "layer_8::offsets": "AAAAAAQAAAA=",
   "layer_9": "XY/C9SgcQkAAAAAAAAAVwA=="
  },
- "doc": "Visibility on a merged entry lands on the GROUP -- the only flag the\n    renderer draws; matched children promote to their parent (round-2 gap B).",
+ "doc": "Visibility on a merged entry lands on the GROUP -- the only flag the\nrenderer draws; matched children promote to their parent (round-2 gap B).",
  "ops": [
   {
    "buffer": null,
@@ -146,16 +146,12 @@
         ]
        ],
        "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
        "id": "layer_3",
        "name": "Dwell 1",
-       "opacity": 1.0,
        "properties": {},
        "radius": 10,
        "type": "circle_markers",
-       "visible": true,
-       "weight": 3
+       "visible": true
       }
      ],
      "name": "Dwell 1",
@@ -265,16 +261,12 @@
         ]
        ],
        "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
        "id": "layer_6",
        "name": "Dwell 2",
-       "opacity": 1.0,
        "properties": {},
        "radius": 10,
        "type": "circle_markers",
-       "visible": true,
-       "weight": 3
+       "visible": true
       }
      ],
      "name": "Dwell 2",
@@ -384,16 +376,12 @@
         ]
        ],
        "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
        "id": "layer_9",
        "name": "Dwell 3",
-       "opacity": 1.0,
        "properties": {},
        "radius": 10,
        "type": "circle_markers",
-       "visible": true,
-       "weight": 3
+       "visible": true
       }
      ],
      "name": "Dwell 3",
@@ -587,16 +575,12 @@
        ]
       ],
       "color": "#3388ff",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
       "id": "layer_3",
       "name": "Dwell 1",
-      "opacity": 1.0,
       "properties": {},
       "radius": 10,
       "type": "circle_markers",
-      "visible": false,
-      "weight": 3
+      "visible": false
      }
     ],
     "name": "Dwell 1",
@@ -647,16 +631,12 @@
        ]
       ],
       "color": "#3388ff",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
       "id": "layer_6",
       "name": "Dwell 2",
-      "opacity": 1.0,
       "properties": {},
       "radius": 10,
       "type": "circle_markers",
-      "visible": true,
-      "weight": 3
+      "visible": true
      }
     ],
     "name": "Dwell 2",
@@ -707,16 +687,12 @@
        ]
       ],
       "color": "#3388ff",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
       "id": "layer_9",
       "name": "Dwell 3",
-      "opacity": 1.0,
       "properties": {},
       "radius": 10,
       "type": "circle_markers",
-      "visible": false,
-      "weight": 3
+      "visible": false
      }
     ],
     "name": "Dwell 3",

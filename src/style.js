@@ -15,20 +15,18 @@
 export const POINTS = new Set(["circle_markers", "markers"]);
 export const LINES = new Set(["polyline"]);
 export const AREAS = new Set(["polygon", "circle"]);
+// A circle marker has an interior and an outline, as an area does; a pin is one glyph.
+const FILLED = new Set([...AREAS, "circle_markers"]);
+const STROKED = new Set([...LINES, ...FILLED]);
 const GEOMETRY = new Set([...POINTS, ...LINES, ...AREAS]);
 
 // canonical option -> { frontend key, where it applies, where it renders }.
 export const STYLE_REGISTRY = {
     color: { frontend: "color", applies: GEOMETRY, renders: GEOMETRY },
-    fill_color: { frontend: "fillColor", applies: AREAS, renders: AREAS },
-    fill_opacity: { frontend: "fillOpacity", applies: AREAS, renders: AREAS },
-    opacity: {
-        frontend: "opacity", applies: GEOMETRY,
-        renders: new Set([...LINES, ...AREAS]),
-        note: "point layers take their alpha from the colour itself, e.g. rgba() or #rrggbbaa",
-    },
-    weight: { frontend: "weight", applies: new Set([...LINES, ...AREAS]),
-              renders: new Set([...LINES, ...AREAS]) },
+    fill_color: { frontend: "fillColor", applies: FILLED, renders: FILLED },
+    fill_opacity: { frontend: "fillOpacity", applies: FILLED, renders: FILLED },
+    opacity: { frontend: "opacity", applies: GEOMETRY, renders: GEOMETRY },
+    weight: { frontend: "weight", applies: STROKED, renders: STROKED },
     radius: { frontend: "radius", applies: new Set([...POINTS, "circle"]),
               renders: new Set([...POINTS, "circle"]),
               note: "pixels for point layers, metres for `circle`" },

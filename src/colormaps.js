@@ -114,6 +114,21 @@ function toHex(color) {
     return rgbHex(parts.map(c => Math.round(Math.min(Math.max(c, 0), 255))));
 }
 
+// A layer's colour may be any CSS colour, and with color_col it doubles as the fallback
+// for a missing value (Python's _fallback_rgb, same names). The rest read as the default.
+const NAMED_FALLBACKS = {
+    black: "#000000", white: "#ffffff", gray: "#808080", grey: "#808080",
+    silver: "#c0c0c0", red: "#ff0000", crimson: "#dc143c", orange: "#ffa500",
+    gold: "#ffd700", yellow: "#ffff00", green: "#008000", lime: "#00ff00",
+    teal: "#008080", cyan: "#00ffff", blue: "#0000ff", navy: "#000080",
+    purple: "#800080", magenta: "#ff00ff", pink: "#ffc0cb", brown: "#a52a2a",
+};
+
+function fallbackRgb(color) {
+    const named = typeof color === "string" ? NAMED_FALLBACKS[color.trim().toLowerCase()] : null;
+    return hexToRgb(named || (color != null && toHex(color)) || "#3388ff");
+}
+
 // --- specs ---------------------------------------------------------------------------
 
 export function resolveColormap(spec) {
@@ -231,7 +246,7 @@ export function mapColors(values, colormap = null, vmin = null, vmax = null,
                           bins = null, fallback = "#3388ff") {
     const n = values.length;
     const out = new Uint8Array(n * 4);
-    const fb = hexToRgb(fallback);
+    const fb = fallbackRgb(fallback);
 
     if (numericOrNull(values)) {
         const v = values;
@@ -290,7 +305,7 @@ export function categoryAssignments(cats, colormap, fallback, quiet) {
     if (colormap && typeof colormap === "object" && !Array.isArray(colormap)) {
         const mapping = {};
         for (const [k, v] of Object.entries(colormap)) mapping[String(k)] = v;
-        const fb = hexToRgb(fallback);
+        const fb = fallbackRgb(fallback);
         const rows = [];
         const missing = [];
         for (const cat of cats) {

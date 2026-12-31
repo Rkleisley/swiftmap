@@ -3,7 +3,7 @@
   "layer_2": "AAAAAAAAQkAzMzMzMzMVwAAAAAAAAEJAZmZmZmZmFMCamZmZmRlCQGZmZmZmZhTAmpmZmZkZQkAzMzMzMzMVwAAAAAAAAEJAMzMzMzMzFcBmZmZmZgZCQAAAAAAAABXAZmZmZmYGQkCamZmZmZkUwDMzMzMzE0JAmpmZmZmZFMBmZmZmZgZCQAAAAAAAABXAAAAAAAAAQkAAAAAAAAAUwAAAAAAAAEJAmpmZmZmZE8DNzMzMzAxCQJqZmZmZmRPAAAAAAAAAQkAAAAAAAAAUwA==",
   "layer_2::offsets": "AAAAAAkAAAANAAAA"
  },
- "doc": "A packed layer where one feature has a hole: per-feature ring tables, null\n    for the simple feature.",
+ "doc": "A packed layer where one feature has a hole: per-feature ring tables, null\nfor the simple feature.",
  "ops": [
   {
    "buffer": null,

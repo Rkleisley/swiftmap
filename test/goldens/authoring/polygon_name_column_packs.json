@@ -5,7 +5,7 @@
   "layer_3": "AAAAAAAAQkApXI/C9SgVwAAAAAAAAEJAH4XrUbgeFcDhehSuRwFCQB+F61G4HhXAAAAAAAAAQkApXI/C9SgVwA==",
   "layer_3::offsets": "AAAAAAQAAAA="
  },
- "doc": "A name taken from a column, several features per name: one PACKED layer per\n    name (the points rule) -- never one layer per feature merged member by member,\n    which re-sent the growing group per feature (MAST: 1.8 GB for 6,000 hexes).",
+ "doc": "A name taken from a column, several features per name: one PACKED layer per\nname (the points rule) -- never one layer per feature merged member by member,\nwhich re-sent the growing group per feature (MAST: 1.8 GB for 6,000 hexes).",
  "ops": [
   {
    "buffer": null,

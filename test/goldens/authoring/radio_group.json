@@ -63,17 +63,13 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Plans",
      "name": "Plan A",
-     "opacity": 1.0,
      "properties": {},
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -102,17 +98,13 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_3",
      "layer_group": "Plans",
      "name": "Plan B",
-     "opacity": 1.0,
      "properties": {},
      "radius": 10,
      "type": "circle_markers",
-     "visible": false,
-     "weight": 3
+     "visible": false
     },
     "op": "add"
    }
@@ -191,17 +183,13 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_2",
     "layer_group": "Plans",
     "name": "Plan A",
-    "opacity": 1.0,
     "properties": {},
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    },
    {
     "autobind_popup": true,
@@ -217,17 +205,13 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_3",
     "layer_group": "Plans",
     "name": "Plan B",
-    "opacity": 1.0,
     "properties": {},
     "radius": 10,
     "type": "circle_markers",
-    "visible": false,
-    "weight": 3
+    "visible": false
    }
   ],
   "layers_control_config": {},

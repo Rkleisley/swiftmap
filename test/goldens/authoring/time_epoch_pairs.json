@@ -3,7 +3,7 @@
   "layer_2": "AAAAAAAAQkAzMzMzMzMVwM3MzMzMDEJAzczMzMzMFMA=",
   "layer_2::times": "AACAqm23eUIAAGgZcbd5QgAAQBDAt3lCAAAof8O3eUI="
  },
- "doc": "Detected start/end epoch-second columns: the s->ms rule, the pair field,\n    a fixed duration, fade.",
+ "doc": "Detected start/end epoch-second columns: the s->ms rule, the pair field,\na fixed duration, fade.",
  "ops": [
   {
    "buffer": null,
@@ -63,12 +63,9 @@
       ]
      ],
      "color": "#3388ff",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "name": "Dwells",
-     "opacity": 1.0,
      "properties": {
       "datetime_end": [
        1767229200,
@@ -81,8 +78,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -187,12 +183,9 @@
      ]
     ],
     "color": "#3388ff",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "name": "Dwells",
-    "opacity": 1.0,
     "properties": {},
     "radius": 10,
     "time": {
@@ -205,8 +198,7 @@
      ]
     },
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

@@ -15,7 +15,7 @@ from . import basemap_registry as _basemap_registry
 from .layers.basemap import add_basemap, list_basemaps
 from .layers.circle_markers import add_circle_markers
 from .layers.markers import add_markers
-from .layers.polyline import add_line, add_polyline
+from .layers.polyline import add_arc, add_line, add_polyline
 from .layers.polygon import add_polygon, add_polygons, add_shape, add_shapes
 from .layers.collection import add_collection, add_geojson, add_geostructures
 from .layers.circle import add_circle
@@ -116,6 +116,7 @@ class Map(anywidget.AnyWidget):
     add_markers = add_markers
     add_line = add_line
     add_polyline = add_polyline
+    add_arc = add_arc
     add_polygon = add_polygon
     add_polygons = add_polygons
     add_shape = add_shape
@@ -333,9 +334,12 @@ class Map(anywidget.AnyWidget):
         # Default basemaps come from the network's registry file, per CRS --
         # the other network defaults a bare Map() to its own services.
         defaults = _basemap_registry.DEFAULT_BASEMAPS
+        seeded = False
         for bm_name, bm_visible in defaults.get(self.crs, defaults.get("EPSG:3857", [])):
-            self.add_basemap(bm_name, layer_group="Basemaps",
-                             group_multi_select=False, visible=bm_visible)
+            # The first default marked visible opens the map, however many are marked.
+            self.add_basemap(bm_name, layer_group="Basemaps", group_multi_select=False,
+                             visible=bool(bm_visible) and not seeded)
+            seeded = seeded or bool(bm_visible)
 
     def add_child(
         self,

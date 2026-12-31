@@ -795,7 +795,66 @@ def scenario_line_arrow_color():
     return m
 
 
+def scenario_arcs():
+    """add_arc: a great circle over the dateline, a waypoint route, a bow."""
+    m = Map(show_logo=False)
+    m.add_arc([[35.6, 139.8], [33.7, -118.2]], name="Pacific", arrows="end")
+    m.add_arc([[18.9, 72.8], [12.6, 43.3], [29.9, 32.6], [36.0, -5.4]], name="Suez")
+    m.add_arc([[[1.3, 103.8], [22.3, 114.2]], [[22.3, 114.2], [1.3, 103.8]]],
+              name="Pair", curve="bow")
+    m.add_arc([[-18.1, 178.4], [-13.8, -171.8]], name="Fiji", bend=-0.35)
+    return m
+
+
+def scenario_arc_table():
+    """An origin/destination table: one arc per row, updated through the same reading."""
+    m = Map(show_logo=False)
+    m.add_arc({"origin_lat": [20.0, 51.9, None], "origin_lon": [77.0, 4.5, 1.0],
+               "dest_lat": [15.0, 40.7, 2.0], "dest_lon": [-90.0, -74.0, 3.0],
+               "tonnes": [10, 30, 5]}, name="Trade", color_col="tonnes")
+    m.add_arc([{"a": 1.0, "b": 170.0, "c": 4.0, "d": -170.0, "v": "x"}], name="Named",
+              from_lat_col="a", from_lon_col="b", to_lat_col="c", to_lon_col="d")
+    m.update_layer("Named", data=[{"a": 2.0, "b": 10.0, "c": 5.0, "d": 40.0, "v": "y"}])
+    return m
+
+
+def scenario_line_dateline():
+    """Straight lines over the dateline: both ways, multi-part, opted out, and a parallel."""
+    m = Map(show_logo=False)
+    m.add_line([[35.6, 139.8], [21.3, -157.9], [33.7, -118.2]], name="East")
+    m.add_line([[10.0, -170.1], [12.0, 175.3], [11.0, -179.2]], name="West")
+    m.add_line("MULTILINESTRING ((179 1, -179 2), (-178 3, -177 4))", name="Parts")
+    m.add_line([[35.6, 139.8], [33.7, -118.2]], name="Long way", wrap_dateline=False)
+    m.add_line([[0.0, -180.0], [0.0, 180.0]], name="Equator")
+    return m
+
+
+def scenario_points_outlined():
+    """Hollow, filled and faded points, and which part color_col colours."""
+    m = Map(show_logo=False)
+    pts = {"lat": [36.01, 36.05], "lon": [-5.31, -5.25], "v": [1, 2]}
+    m.add_circle_markers(pts, name="Hollow", color="#d62728", fill_opacity=0)
+    m.add_circle_markers(pts, name="Ports", color="#000080", fill_color="#ffffff", weight=3)
+    m.add_circle_markers(pts, name="Faded", opacity=0.4)
+    m.add_circle_markers(pts, name="Rings", color_col="v", fill_opacity=0)
+    m.add_circle_markers(pts, name="Bordered", color_col="v", color="#222222", weight=1)
+    return m
+
+
+def scenario_basemap_visible():
+    """visible=True shows that basemap, displacing whichever was showing."""
+    m = Map(show_logo=False)
+    m.add_basemap("Esri.WorldImagery", visible=True)
+    m.add_basemap("OpenTopoMap")
+    return m
+
+
 SCENARIOS = [
+    scenario_arcs,
+    scenario_arc_table,
+    scenario_line_dateline,
+    scenario_points_outlined,
+    scenario_basemap_visible,
     scenario_empty_map,
     scenario_points_defaults,
     scenario_points_styled,

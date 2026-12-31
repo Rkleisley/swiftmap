@@ -42,6 +42,7 @@ import { XYZ, ALIASES as BASEMAP_ALIASES, PRESETS, WMS,
          DEFAULT_BASEMAPS, queryKey } from "./basemap-catalog.js";
 import { featuresOf, pointPairsOf, linePartsOf, polygonPartsOf, parseWKT,
          POINT_GEOMETRY, LINE_GEOMETRY, POLYGON_GEOMETRY } from "./geo.js";
+import { lineBounds, DEFAULT_BEND } from "./linepath.js";
 import { POINTS, LINES, AREAS, STYLE_KEYS, normalizeStyle, popStyleOptions,
          resolveStyles, resolveFeatureLabels, resolveFeatureLabel,
          warnOnUndrawnOptions } from "./style.js";
@@ -49,9 +50,10 @@ import { POINTS, LINES, AREAS, STYLE_KEYS, normalizeStyle, popStyleOptions,
 // Per-type style defaults (Python's _STYLE_DEFAULTS): what a layer draws with
 // when nothing is said. Polygon fill colour deliberately absent -- it appears
 // on the config only when given.
+// (A point's fill, outline and opacity are likewise absent: present on the config
+// is what turns its solid disc into an outlined one.)
 const STYLE_DEFAULTS = {
-    circle_markers: { color: "#3388ff", fill_color: "#3388ff", fill_opacity: 0.2,
-                      weight: 3, opacity: 1.0 },
+    circle_markers: { color: "#3388ff" },
     markers: { color: "#e61a26" },
     polyline: { color: "#3388ff", weight: 3, opacity: 1.0 },
     polygon: { color: "#3388ff", fill_opacity: 0.2, weight: 3, opacity: 1.0 },
@@ -170,6 +172,118 @@ function tabularVectorInput(data, family, label) {
         });
     }
     return { type: "FeatureCollection", features };
+}
+
+// Origin/destination tables, mirrored from Python's _linepath.py: the usual names for
+// the two ends of a row, in either order ("from_lat", "lat_from", "originLatitude").
+const END_COLUMN_OPTIONS = [["fromLatCol", "from_lat_col"], ["fromLonCol", "from_lon_col"],
+                            ["toLatCol", "to_lat_col"], ["toLonCol", "to_lon_col"]];
+const END_COLUMN_NAMES = [["from", "to"], ["start", "end"], ["origin", "destination"],
+                          ["origin", "dest"], ["orig", "dest"], ["source", "target"],
+                          ["source", "dest"], ["src", "dst"]];
+
+function guessEndColumns(names) {
+    const byName = new Map(names.map(n => [n.toLowerCase().replace(/[^a-z0-9]/g, ""), n]));
+    const find = (end, axis) => {
+        for (const a of axis) {
+            const hit = byName.get(end + a) ?? byName.get(a + end);
+            if (hit !== undefined) return hit;
+        }
+        return null;
+    };
+    const lat = ["lat", "latitude"], lon = ["lon", "lng", "long", "longitude"];
+    for (const [start, stop] of END_COLUMN_NAMES) {
+        const found = [find(start, lat), find(start, lon), find(stop, lat), find(stop, lon)];
+        if (found.every(c => c !== null)) return found;
+    }
+    return null;
+}
+
+function endColumnsOf(options) {
+    return END_COLUMN_OPTIONS.map(([camel, snake]) => opt(options, camel, snake) ?? null);
+}
+
+// One two-vertex line per row, { feats, columns }, or null when `data` is not an
+// origin/destination table. `ends.named` are the caller's column options; without
+// them names are guessed only when `ends.guess` is set, as a curved layer does.
+function endpointInput(data, ends, label) {
+    const named = ends.named || [];
+    const anyNamed = named.some(Boolean);
+    if (!anyNamed && !ends.guess) return null;
+    let rows = null;
+    if (Array.isArray(data)) {
+        if (data.length && data.every(r => r && typeof r === "object" && !Array.isArray(r))) {
+            rows = data;
+        }
+    } else if (data && typeof data === "object" && !isGeometryInput(data)) {
+        const cols = Object.entries(data).filter(([, v]) => Array.isArray(v));
+        const n = cols.length ? Math.min(...cols.map(([, v]) => v.length)) : 0;
+        rows = Array.from({ length: n }, (_, i) =>
+            Object.fromEntries(cols.map(([k, v]) => [k, v[i]])));
+    }
+    if (!rows) return null;
+    const names = [...new Set(rows.flatMap(r => Object.keys(r)))];
+    const guessed = guessEndColumns(names);
+    let cols = guessed;
+    if (anyNamed) {
+        cols = named.map((n, i) => n || (guessed ? guessed[i] : null));
+        const absent = cols.map((c, i) => (c && names.includes(c)
+            ? null : c || END_COLUMN_OPTIONS[i][0])).filter(Boolean);
+        if (absent.length) {
+            console.warn(`swiftmap: ${label}: an origin/destination table needs all four of `
+                + `fromLatCol, fromLonCol, toLatCol, toLonCol; not found: `
+                + `${absent.join(", ")}. The table has ${names.join(", ")}.`);
+            return { feats: [], columns: {} };
+        }
+    }
+    if (!cols) return null;
+    const feats = [], kept = [];
+    const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+    for (const row of rows) {
+        const [a, b, c, d] = cols.map(name => num(row[name]));
+        if (![a, b, c, d].every(Number.isFinite)) continue;
+        feats.push({ pairs: [[a, b], [c, d]], table: null });
+        kept.push(row);
+    }
+    if (kept.length < rows.length) {
+        console.warn(`swiftmap: ${label}: skipped ${rows.length - kept.length} of `
+            + `${rows.length} rows with a missing or unreadable coordinate.`);
+    }
+    return { feats, columns: Object.fromEntries(names.filter(n => !cols.includes(n))
+        .map(n => [n, kept.map(r => r[n] ?? null)])) };
+}
+
+// `curve` / `bend` as the config carries them -- Python's resolve_curve, verbatim --
+// and wrap_dateline, recorded only when it is switched off.
+function linePathOptions(options, label) {
+    const wrap = opt(options, "wrapDateline", "wrap_dateline") === false
+        ? { wrap_dateline: false } : {};
+    let curve = opt(options, "curve", "curve") ?? null;
+    let bend = opt(options, "bend", "bend") ?? null;
+    if (bend !== null) {
+        const value = typeof bend === "string" && !bend.trim() ? NaN : Number(bend);
+        if (!Number.isFinite(value)) {
+            console.warn(`swiftmap: ${label}: bend must be a number, the arc's height as a `
+                + `fraction of its length (0.2) -- got ${JSON.stringify(bend)}. `
+                + `Using ${DEFAULT_BEND}.`);
+        }
+        bend = Number.isFinite(value) ? value : DEFAULT_BEND;
+    }
+    if (curve === null && bend !== null) curve = "bow";
+    if (!curve) return wrap;
+    if (curve !== "great_circle" && curve !== "bow") {
+        if (curve !== true) {
+            console.warn(`swiftmap: ${label}: curve must be 'great_circle' or 'bow' -- got `
+                + `${JSON.stringify(curve)}. Drawing great circles.`);
+        }
+        curve = "great_circle";
+    }
+    if (curve === "bow") return { curve, bend: bend ?? DEFAULT_BEND, ...wrap };
+    if (bend !== null) {
+        console.warn(`swiftmap: ${label}: bend applies to curve='bow' only; a great `
+            + `circle's shape is fixed by its ends. Ignored.`);
+    }
+    return { curve, ...wrap };
 }
 
 // Points from the three JS-native shapes: [[lat, lon], ...], a column dict
@@ -608,6 +722,9 @@ export function createMapModel(options = {}) {
                 layer.feature_styles = whole ? featureStyles
                     : indices.map(i => featureStyles[i]);
             }
+            if (colors && type === "circle_markers" && !("color" in explicit)) {
+                layer.color_col_stroke = true;
+            }
             if (labels) layer.labels = whole ? labels : indices.map(i => labels[i]);
             if (legend) layer.legend = legend;
             if (sizeLegend) layer.legend_size = sizeLegend;
@@ -654,8 +771,19 @@ export function createMapModel(options = {}) {
     // feature with its multi-part structure. { feats: [{pairs, table}], columns }, or
     // null after a warning. `table` is the per-feature ring or part table, null for
     // a feature that is one ring or one run -- Python's pack_geometry rule.
-    function vectorInput(type, data, label) {
+    function vectorInput(type, data, label, ends = {}) {
         const family = type === "polyline" ? LINE_GEOMETRY : POLYGON_GEOMETRY;
+        if (type === "polyline") {
+            const table = endpointInput(data, ends, label);
+            if (table) return table;
+            // Several lines at once: a list of coordinate lists, as Python reads it.
+            if (Array.isArray(data) && data.length && data.every(
+                line => Array.isArray(line) && Array.isArray(line[0]))) {
+                return { feats: data.map(line => ({
+                    pairs: line.map(p => [Number(p[0]), Number(p[1])]), table: null,
+                })), columns: {} };
+            }
+        }
         if (!isGeometryInput(data)) {
             const table = tabularVectorInput(data, family, label);
             if (table === "warned") return null;
@@ -695,7 +823,8 @@ export function createMapModel(options = {}) {
     // feats[indices] packed: every feature's coordinates one after another, the
     // n + 1 vertex offsets that split them, the per-feature tables (null when no
     // feature needs one) and the bounds -- Python's pack_geometry, byte for byte.
-    function packFeatures(feats, indices) {
+    // `path` holds a line layer's curve / bend / wrap_dateline, which its bounds follow.
+    function packFeatures(type, feats, indices, path) {
         let total = 0;
         for (const i of indices) total += feats[i].pairs.length;
         const flat = new Float64Array(total * 2);
@@ -711,7 +840,13 @@ export function createMapModel(options = {}) {
         });
         const tables = indices.map(i => feats[i].table);
         let bounds = null;
-        if (total) {
+        if (total && type === "polyline") {
+            bounds = lineBounds(path || {}, indices.flatMap(i => {
+                const { pairs, table } = feats[i];
+                let at = 0;
+                return (table || [pairs.length]).map(n => pairs.slice(at, at += n));
+            }));
+        } else if (total) {
             let minLat = Infinity, minLon = Infinity, maxLat = -Infinity, maxLon = -Infinity;
             for (let v = 0; v < total; v++) {
                 const lat = flat[v * 2], lon = flat[v * 2 + 1];
@@ -747,7 +882,9 @@ export function createMapModel(options = {}) {
     function addPackedVectors(type, data, options) {
         const method = type === "polyline" ? "addLine" : "addPolygon";
         const defaultName = type === "polyline" ? "Line" : "Polygon";
-        const parsed = vectorInput(type, data, method);
+        const drawn = type === "polyline" ? linePathOptions(options, method) : {};
+        const ends = { named: endColumnsOf(options), guess: Boolean(drawn.curve) };
+        const parsed = vectorInput(type, data, method, ends);
         if (!parsed) return model;
         const { feats, columns } = parsed;
         const n = feats.length;
@@ -797,12 +934,13 @@ export function createMapModel(options = {}) {
         const multiSelect = opt(options, "multiSelect", "multi_select",
             opt(options, "groupMultiSelect", "group_multi_select"));
         for (const { path, name, indices } of groups.values()) {
-            const { coords, offsets, tables, bounds } = packFeatures(feats, indices);
+            const { coords, offsets, tables, bounds } = packFeatures(type, feats, indices, drawn);
             const layer = {
                 id: nextId(), type, name, layer_group: path,
                 visible: options.visible !== undefined ? options.visible : true,
                 feature_count: indices.length,
                 ...deco,
+                ...drawn,
                 autobind_popup: true, autobind_tooltip: true,
                 ...layerStyle,
                 properties: subsetColumns(columns, indices, options.properties),
@@ -828,6 +966,7 @@ export function createMapModel(options = {}) {
             }
             recordAddedWith(layer, options, method, fanned, {
                 style: explicit, static_style: staticStyle, label: labelOpt,
+                ends: ends.named,
             });
             place(layer);
             autoFitExtend(bounds);
@@ -948,6 +1087,13 @@ export function createMapModel(options = {}) {
 
     function addLine(coords, options = {}) {
         return addPackedVectors("polyline", coords, options);
+    }
+
+    // Curved lines between places: great circles unless `curve` or `bend` says bow.
+    // An arc knows nothing of land; a sea route takes its waypoints (Python's add_arc).
+    function addArc(data, options = {}) {
+        const straight = (options.curve ?? null) === null && (options.bend ?? null) === null;
+        return addLine(data, straight ? { ...options, curve: "great_circle" } : options);
     }
 
     function addPolygon(coords, options = {}) {
@@ -1392,6 +1538,13 @@ export function createMapModel(options = {}) {
             ...(wms ? { wms } : {}),
         };
         ensureGroupConfig(layerGroup, multiSelect, layerGroup === "Basemaps" ? false : true);
+        // visible: true is a choice, so in a one-at-a-time folder it displaces what is
+        // showing -- as clicking its radio button would -- instead of losing to it.
+        if (visible && (state.group_configs[layerGroup] || {}).multi_select === false) {
+            const showing = state.layers.filter(l =>
+                l.layer_group === layerGroup && l.visible !== false);
+            if (showing.length) setLayerFields(showing, { visible: false });
+        }
         radioAdjust(layer);
         state.layers = [...state.layers, layer];
         emit({ op: "add", layer });
@@ -1847,6 +2000,17 @@ export function createMapModel(options = {}) {
         } else {
             return layer.bounds || null;
         }
+        if (layer.type === "polyline") {
+            const kept = mask.map((v, i) => i).filter(i => mask[i]);
+            return lineBounds(layer, ranges.flatMap(([a, b], k) => {
+                const lengths = (layer.parts && layer.parts[kept[k]]) || [b - a];
+                let v = a;
+                return lengths.map(n => Array.from({ length: n }, () => {
+                    const at = 16 * v++;
+                    return [raw.getFloat64(at, true), raw.getFloat64(at + 8, true)];
+                }));
+            }));
+        }
         let minLat = Infinity, minLon = Infinity, maxLat = -Infinity, maxLon = -Infinity;
         for (const [a, b] of ranges) {
             for (let v = a; v < b; v++) {
@@ -2134,7 +2298,8 @@ export function createMapModel(options = {}) {
         const { data = null, append = false, name = null, ...restRaw } = options;
         const rest = { ...restRaw };
         const parser = {};
-        for (const [camel, snake] of [["latCol", "lat_col"], ["lonCol", "lon_col"]]) {
+        for (const [camel, snake] of [["latCol", "lat_col"], ["lonCol", "lon_col"],
+                                      ...END_COLUMN_OPTIONS]) {
             const v = opt(rest, camel, snake);
             if (v !== undefined) parser[snake] = v;
             delete rest[camel];
@@ -2159,7 +2324,7 @@ export function createMapModel(options = {}) {
                 return model;
             }
             if (target.type === "polyline" || target.type === "polygon") {
-                return updatePacked(target, data, rest);
+                return updatePacked(target, data, parser, rest);
             }
             console.warn(`swiftmap: updateLayer: data applies to point, line and polygon layers; `
                 + `'${target.name}' is a ${target.type} layer. Nothing changed.`);
@@ -2260,6 +2425,8 @@ export function createMapModel(options = {}) {
         const coords = packPairs(pairs);
 
         const config = { ...layer, properties: props, bounds };
+        if (colors && layer.type === "circle_markers" && !("color" in (rec.style || {}))) config.color_col_stroke = true;
+        else delete config.color_col_stroke;
         if (dropTime) config.time = null;
         for (const [key, value] of [["legend", legend], ["legend_size", sizeLegend],
                                     ["labels", labels], ["feature_styles", featureStyles]]) {
@@ -2315,7 +2482,7 @@ export function createMapModel(options = {}) {
     // A packed polygon or line layer's features replaced in place -- Python's
     // _update_packed: same id, name, folder, visibility, time and highlight; new
     // buffers, columns and per-feature tables, any number of features.
-    function updatePacked(layer, data, fieldKwargs) {
+    function updatePacked(layer, data, parser, fieldKwargs) {
         const rec = addedWith.get(layer.id) || {};
         if (rec.fanned) {
             console.warn(`swiftmap: updateLayer: '${layer.name}' was fanned out from a `
@@ -2324,7 +2491,11 @@ export function createMapModel(options = {}) {
             return model;
         }
         const type = layer.type;
-        const parsed = vectorInput(type, data, "updateLayer");
+        const parsed = vectorInput(type, data, "updateLayer", {
+            named: endColumnsOf({ ...Object.fromEntries(END_COLUMN_OPTIONS.map(([, snake], i) =>
+                [snake, (rec.ends || [])[i]])), ...parser }),
+            guess: Boolean(layer.curve),
+        });
         if (!parsed) return model;
         const { feats, columns } = parsed;
         const n = feats.length;
@@ -2341,7 +2512,7 @@ export function createMapModel(options = {}) {
         const fallback = layer.color || STYLE_DEFAULTS[type].color;
         const colors = dataDrivenColors(columns, dataOpts, fallback, "updateLayer");
         const legend = dataDrivenLegend(columns, dataOpts, fallback);
-        const { coords, offsets, tables, bounds } = packFeatures(feats, indices);
+        const { coords, offsets, tables, bounds } = packFeatures(type, feats, indices, layer);
         const props = subsetColumns(columns, indices, rec.properties);
         const labels = rec.label != null
             ? indices.map(i => resolveFeatureLabel(rec.label, columns, i)) : null;
@@ -2426,6 +2597,7 @@ export function createMapModel(options = {}) {
     const model = {
         addCircleMarkers, addMarkers, addLine, addPolygon, addCircle, addCollection,
         addHeatmap,
+        addArc,
         addBasemap, listBasemaps, subscribe,
         configureLegend, configureScale, configureDraw, configureLogo,
         configureLayersControl,
@@ -2445,7 +2617,9 @@ export function createMapModel(options = {}) {
     // addBasemap exactly as Python's Map() resolves them.
     if (opt(options, "basemaps", "basemaps") !== false) {
         const rows = DEFAULT_BASEMAPS[state.crs] || DEFAULT_BASEMAPS["EPSG:3857"];
-        for (const [bname, vis] of rows) addBasemap(bname, { visible: vis });
+        // The first default marked visible opens the map, however many are marked.
+        const first = rows.findIndex(([, vis]) => vis);
+        rows.forEach(([bname], i) => addBasemap(bname, { visible: i === first }));
     }
 
     return model;

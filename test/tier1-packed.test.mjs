@@ -13,7 +13,7 @@ import {
     getLayerBounds, timesFor, styleFor, layerInWindow,
 } from "../src/index.js";
 import { buildVectorTimeMeta } from "../src/gputime.js";
-import { vectorCoords, lineParts } from "../src/layers.js";
+import { vectorCoords, lineParts } from "../src/linepath.js";
 
 const f64 = (arr) => new DataView(new Float64Array(arr).buffer);
 const u32 = (arr) => new DataView(new Uint32Array(arr).buffer);

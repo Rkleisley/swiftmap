@@ -7,7 +7,7 @@
   "layer_5::offsets": "AAAAAAQAAAA=",
   "layer_6": "AAAAAAAgQkAAAAAAAAAVwA=="
  },
- "doc": "A merged entry is one radio unit: a joining child inherits the entry's\n    visibility, and a later entry radio-hides whole (round-2 gap G).",
+ "doc": "A merged entry is one radio unit: a joining child inherits the entry's\nvisibility, and a later entry radio-hides whole (round-2 gap G).",
  "ops": [
   {
    "buffer": null,
@@ -143,16 +143,12 @@
         ]
        ],
        "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
        "id": "layer_3",
        "name": "Dwell 1",
-       "opacity": 1.0,
        "properties": {},
        "radius": 10,
        "type": "circle_markers",
-       "visible": true,
-       "weight": 3
+       "visible": true
       }
      ],
      "name": "Dwell 1",
@@ -262,16 +258,12 @@
         ]
        ],
        "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
        "id": "layer_6",
        "name": "Dwell 2",
-       "opacity": 1.0,
        "properties": {},
        "radius": 10,
        "type": "circle_markers",
-       "visible": false,
-       "weight": 3
+       "visible": false
       }
      ],
      "name": "Dwell 2",
@@ -385,16 +377,12 @@
        ]
       ],
       "color": "#3388ff",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
       "id": "layer_3",
       "name": "Dwell 1",
-      "opacity": 1.0,
       "properties": {},
       "radius": 10,
       "type": "circle_markers",
-      "visible": true,
-      "weight": 3
+      "visible": true
      }
     ],
     "name": "Dwell 1",
@@ -445,16 +433,12 @@
        ]
       ],
       "color": "#3388ff",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
       "id": "layer_6",
       "name": "Dwell 2",
-      "opacity": 1.0,
       "properties": {},
       "radius": 10,
       "type": "circle_markers",
-      "visible": false,
-      "weight": 3
+      "visible": false
      }
     ],
     "name": "Dwell 2",

@@ -53,6 +53,19 @@ point at rows that no longer exist. Filtered-out features are left out of the bu
 every walker (vector units, the point loop, both time-attribute builders, labels,
 clusters) skips them identically, or the GPU attributes shear.
 
+**A line's path is resolved at draw time, never in its buffer** (`src/linepath.js`). Curves
+(`curve`, `bend`) and dateline crossings both turn stated vertices into drawn ones, and the
+buffer keeps the stated ones: per-vertex times, clicks and `update_layer(data=...)` speak
+about those, and an arc costs two points on the wire. A crossing line continues past ±180
+and is drawn once per world copy it needs, so each end meets its marker and the line is
+whole when panned to the dateline; cutting it at ±180 loses the second. Every walker of
+drawn segments goes through `lineRuns`, or the time attributes shear. Python repeats the
+geometry only for bounds (`layers/_linepath.py`), rounded to 1e-6 so the goldens can match.
+
+**A plain circle marker carries only `color`.** `fillColor`, `fillOpacity` or `weight` on
+the config is what switches a point from glify's disc to the outlined shader
+(`src/pointring.js`), so putting Leaflet's defaults back on it would restyle every map.
+
 **`swiftmap/static/` is a committed build artifact**, so `pip install` never needs Node. See
 the rebuild warning below.
 

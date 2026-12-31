@@ -2,7 +2,7 @@
  "buffers": {
   "layer_2": "mpmZmZkZQkBmZmZmZmYUwGZmZmZmJkJAAAAAAAAAFMAzMzMzMzNCQJqZmZmZmRPA"
  },
- "doc": "A data replace re-resolves the style column and clears feature overrides\n    (indices do not survive).",
+ "doc": "A data replace re-resolves the style column and clears feature overrides\n(indices do not survive).",
  "ops": [
   {
    "buffer": null,
@@ -64,26 +64,15 @@
      "color": "#3388ff",
      "feature_styles": [
       {
-       "color": "red",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
-       "opacity": 1.0,
-       "weight": 3
+       "color": "red"
       },
       {
-       "color": "yellow",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
-       "opacity": 1.0,
-       "weight": 3
+       "color": "yellow"
       }
      ],
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "name": "Feed",
-     "opacity": 1.0,
      "properties": {
       "style": [
        "red",
@@ -92,8 +81,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -137,33 +125,18 @@
      "color": "#3388ff",
      "feature_styles": [
       {
-       "color": "green",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
-       "opacity": 1.0,
-       "weight": 3
+       "color": "green"
       },
       {
-       "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
-       "opacity": 1.0,
-       "weight": 3
+       "color": "#3388ff"
       },
       {
-       "color": "red",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
-       "opacity": 1.0,
-       "weight": 3
+       "color": "red"
       }
      ],
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "name": "Feed",
-     "opacity": 1.0,
      "properties": {
       "style": [
        "green",
@@ -174,8 +147,7 @@
      "radius": 10,
      "style_overrides": {},
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "replace"
    }
@@ -256,33 +228,18 @@
     "color": "#3388ff",
     "feature_styles": [
      {
-      "color": "green",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
-      "opacity": 1.0,
-      "weight": 3
+      "color": "green"
      },
      {
-      "color": "#3388ff",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
-      "opacity": 1.0,
-      "weight": 3
+      "color": "#3388ff"
      },
      {
-      "color": "red",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
-      "opacity": 1.0,
-      "weight": 3
+      "color": "red"
      }
     ],
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "name": "Feed",
-    "opacity": 1.0,
     "properties": {
      "style": [
       "green",
@@ -293,8 +250,7 @@
     "radius": 10,
     "style_overrides": {},
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

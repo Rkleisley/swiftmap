@@ -1,4 +1,4 @@
-import { bindPopup, bindTooltip, parseColor } from "./utils.js";
+import { bindPopup, bindTooltip, parseColor, colorAlpha } from "./utils.js";
 import { L } from "./libs.js";
 import { pinShader } from "./shaders.js";
 import { windowFor, featureInWindow, timesFor, layerInWindow, effectiveDuration,
@@ -13,6 +13,8 @@ import { lineDecoVertexShader, lineDecoFragmentShader, arrowVertexShader,
          wireLineDeco, wireArrowDeco, combineTimeHandles } from "./linedeco.js";
 import { createClusterLayer, clusterMetaKey } from "./cluster.js";
 import { drawUnits, clickTarget, featureMask } from "./packed.js";
+import { vectorCoords, lineRuns } from "./linepath.js";
+import { DEFAULT_RING_PX, RING_FRAGMENT, ringVertexShader, wireRings } from "./pointring.js";
 
 // How ONE point of a point layer looks: colour and size, per the precedence the
 // whole renderer agrees on -- selection overrides, then whole-layer highlight,
@@ -33,7 +35,6 @@ export function pointDefaultSize(type) {
 
 export function pointStyler(layer, coordinateBuffers, type) {
     const fallbackColor = pointFallbackColor(type);
-    const colorRGB = parseColor(layer.color, fallbackColor);
     const layerSize = layer.radius != null ? Number(layer.radius) : pointDefaultSize(type);
     const perFeature = Array.isArray(layer.feature_styles) ? layer.feature_styles : null;
     const highlight = layer.highlight_style || null;
@@ -53,30 +54,82 @@ export function pointStyler(layer, coordinateBuffers, type) {
         ? new Float32Array(radiiRaw.buffer || radiiRaw, radiiRaw.byteOffset || 0,
                            radiiRaw.byteLength / 4)
         : null;
+    const bufferColor = (i) => ({ r: bufColors[i * 4] / 255, g: bufColors[i * 4 + 1] / 255,
+                                  b: bufColors[i * 4 + 2] / 255, a: bufColors[i * 4 + 3] / 255 });
+    // A colour with the alpha it states, scaled by an opacity option. One that states
+    // none, on a plain disc given no opacity, leaves `a` unset: glify's own default,
+    // slightly see-through, which is how points have always drawn.
+    const withAlpha = (rgb, stated, opacity) => {
+        const base = rgb.a ?? stated;
+        const out = { r: rgb.r, g: rgb.g, b: rgb.b };
+        if (base != null || opacity != null) out.a = (base ?? 1) * Number(opacity ?? 1);
+        return out;
+    };
+    const fromString = (value) => withAlpha(parseColor(value, fallbackColor), colorAlpha(value));
+    const layerColor = fromString(layer.color);
+    const outlines = type === "circle_markers";
+    // Nothing but the data varies between most layers' points, and there are millions
+    // of those: they skip the precedence walk below.
+    const plain = !highlight && !perFeature && !(outlines
+        && (layer.fillColor ?? layer.fillOpacity ?? layer.weight) != null);
+    const faded = (rgb) => (layer.opacity == null ? rgb : withAlpha(rgb, null, layer.opacity));
+    const plainColor = faded(layerColor);
+
     const styleOf = (i) => {
         const fromData = perFeature ? perFeature[i] : null;
         const selected = overrides ? overrides[i] : null;
-        const color = (selected && selected.color)
-            || (highlight && highlight.color)
-            || (fromData && fromData.color);
-        const radius = selected && selected.radius != null ? selected.radius
-            : highlight && highlight.radius != null ? highlight.radius
-            : fromData && fromData.radius != null ? fromData.radius
-            : null;
+        if (plain && !selected) {
+            return { colorRGB: bufColors ? faded(bufferColor(i)) : plainColor,
+                     size: bufRadii ? bufRadii[i] : layerSize, ring: null, ringPx: 0 };
+        }
+        // What outranks the data for one option: the selection, then the highlight,
+        // then the feature's own style.
+        const own = (key) => (selected && selected[key] != null ? selected[key]
+            : highlight && highlight[key] != null ? highlight[key]
+            : fromData && fromData[key] != null ? fromData[key] : null);
+        const either = (key) => own(key) ?? layer[key] ?? null;
+        const color = own("color");
+        const radius = own("radius");
+        const size = radius != null ? Number(radius) : bufRadii ? bufRadii[i] : layerSize;
+        const main = color ? fromString(color) : bufColors ? bufferColor(i) : layerColor;
+        const opacity = either("opacity");
+
+        const fillOpacity = outlines ? either("fillOpacity") : null;
+        const weight = outlines ? either("weight") : null;
+        // A selection or highlight that names only a colour recolours the whole point,
+        // interior included: a two-pixel ring is no highlight.
+        const lit = [selected, highlight].find(s => s && (s.fillColor || s.color));
+        const ownFill = (lit && (lit.fillColor || lit.color))
+            || (fromData && fromData.fillColor) || null;
+        const layerFill = layer.fillColor ?? null;
+        const fill = outlines ? ownFill ?? layerFill : null;
+        if (!outlines || (own("fillColor") ?? layerFill ?? fillOpacity ?? weight) == null) {
+            return { colorRGB: opacity == null ? main : withAlpha(main, null, opacity),
+                     size, ring: null, ringPx: 0 };
+        }
+        // An outlined point. color_col colours the interior and, unless color= was
+        // given, the outline (the polygon rule, color_col_stroke); an explicit
+        // fill_color keeps the interior and leaves color_col the outline.
+        const stroke = color || !bufColors || layer.color_col_stroke ? main : layerColor;
+        const dataFills = bufColors && !layer.color_col_stroke && ownFill == null;
+        const inside = fill != null && !dataFills ? fromString(fill) : main;
         return {
-            colorRGB: color ? parseColor(color, fallbackColor)
-                : bufColors ? { r: bufColors[i * 4] / 255,
-                                g: bufColors[i * 4 + 1] / 255,
-                                b: bufColors[i * 4 + 2] / 255,
-                                a: bufColors[i * 4 + 3] / 255 }
-                : colorRGB,
-            size: radius != null ? Number(radius)
-                : bufRadii ? bufRadii[i]
-                : layerSize,
+            colorRGB: withAlpha(inside, null, fillOpacity ?? 1),
+            size,
+            ring: withAlpha(stroke, null, opacity ?? 1),
+            ringPx: Math.max(0, Number(weight ?? DEFAULT_RING_PX)),
         };
     };
-    styleOf.base = { colorRGB, size: layerSize };
     return styleOf;
+}
+
+// A wiring failure costs the outlines, never the map.
+export function attachRings(glPoints, count, styleAt) {
+    try {
+        wireRings(glPoints, count, styleAt);
+    } catch (err) {
+        console.warn(`[SwiftMap] point outlines disabled: ${err.message}`);
+    }
 }
 
 export function setupGlifyProjection(glInstance) {
@@ -469,46 +522,6 @@ export async function renderLayer(map, layer, coordBuffer, coordinateBuffers = {
     return null;
 }
 
-// A vector layer's coordinates: the binary buffer under its id when Python built it
-// (the layers JSON then carries no coordinates at all), or inline `locations` for
-// hand-built configs and fixtures. Materialised only on rebuild, which vector buckets
-// on the GPU path rarely do.
-export function vectorCoords(layer, coordinateBuffers) {
-    if (layer.locations) return layer.locations;
-    // A packed layer's feature view holds its own slice of the layer's buffer; the
-    // buffer under its id is every feature's (src/packed.js).
-    let flat = layer.__coords;
-    if (!flat) {
-        const raw = coordinateBuffers[layer.id];
-        if (!raw) return null;
-        flat = new Float64Array(raw.buffer || raw, raw.byteOffset || 0,
-            (raw.byteLength || raw.length) / 8);
-    }
-    const out = new Array(flat.length / 2);
-    for (let i = 0; i < out.length; i++) {
-        out[i] = [flat[i * 2], flat[i * 2 + 1]];
-    }
-    return out;
-}
-
-// A line layer's coordinates as parts: the flat run sliced by the config's `parts`
-// length table, or one part without it. A multi-part line -- MULTILINESTRING,
-// MultiLineString -- is ONE layer drawn as disjoint runs; nothing may ever draw a
-// segment from one part's last vertex to the next part's first.
-export function lineParts(layer, coordinateBuffers) {
-    const locs = vectorCoords(layer, coordinateBuffers) || [];
-    const lengths = Array.isArray(layer.parts) && layer.parts.length > 1 ? layer.parts : null;
-    if (!lengths) return locs.length ? [locs] : [];
-    const parts = [];
-    let offset = 0;
-    for (const n of lengths) {
-        const part = locs.slice(offset, offset + n);
-        offset += n;
-        if (part.length >= 2) parts.push(part);
-    }
-    return parts;
-}
-
 function closeRing(ring) {
     if (ring.length > 0) {
         const first = ring[0];
@@ -665,8 +678,8 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
             // vertex stream stays consecutive, so the per-layer count still aligns
             // the time attributes; a strokeless or degenerate layer keeps its slot.
             let count = 0;
-            for (const part of lineParts(layer, coordinateBuffers)) {
-                const geojsonCoords = part.map(c => [c[1], c[0]]);
+            for (const run of lineRuns(layer, coordinateBuffers)) {
+                const geojsonCoords = run.coords.map(c => [c[1], c[0]]);
                 count += Math.max(0, 2 * (geojsonCoords.length - 1));
                 features.push({
                     type: "Feature",
@@ -677,7 +690,8 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     properties: {
                         layer: layer,
                         colorRGB: stroke,
-                        weight: style.weight || 3
+                        weight: style.weight || 3,
+                        legs: run.legs
                     }
                 });
             }
@@ -1065,8 +1079,7 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                 indexMapping.push({
                     layer: layer,
                     originalIndex: 0,
-                    colorRGB: styleOf.base.colorRGB,
-                    size: styleOf.base.size
+                    ...styleOf(0)
                 });
             }
             continue;
@@ -1099,7 +1112,9 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                 layer: layer,
                 originalIndex: i,
                 colorRGB: style.colorRGB,
-                size: style.size
+                size: style.size,
+                ring: style.ring,
+                ringPx: style.ringPx
             });
         }
     }
@@ -1230,10 +1245,16 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                 glifyOptions.fragmentShaderSource = () => pinShader;
             }
 
-            if (gpuTime) {
+            const anyRing = indexMapping.some(info => info.ring);
+            if (anyRing) {
+                glifyOptions.vertexShaderSource = () => ringVertexShader();
+                glifyOptions.fragmentShaderSource = () => RING_FRAGMENT;
+            } else if (gpuTime) {
                 glifyOptions.vertexShaderSource = () => timeVertexShader();
             }
             this.glPoints = L.glify.points(glifyOptions);
+            // Before the time attach, which overwrites its always-visible defaults.
+            if (anyRing) attachRings(this.glPoints, indexMapping.length, (i) => indexMapping[i]);
             setupGlifyProjection(this.glPoints);
             this._flightOff = followFlights(m, () => [this.glPoints]);
             if (gpuTime) {

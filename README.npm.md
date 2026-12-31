@@ -47,6 +47,7 @@ import { createMapModel } from "swiftmap-core";
 const model = createMapModel();
 model.addCircleMarkers({ lat, lon, site, value }, { name: "Sites" });
 model.addPolygon(ring, { name: "Zone", fillColor: "#00ff00" });
+model.addArc([[35.6, 139.8], [33.7, -118.2]], { name: "Tokyo - Los Angeles" });
 
 <SwiftMap {...model.props()} />
 ```

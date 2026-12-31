@@ -207,6 +207,24 @@ def _hex_to_rgb(value: str) -> Tuple[int, int, int]:
     return int(v[0:2], 16), int(v[2:4], 16), int(v[4:6], 16)
 
 
+# A layer's colour may be any CSS colour, and with color_col it doubles as the fallback
+# for a missing value -- where 'black' raised out of the whole add. The browser is the
+# one that knows every name; these are the ones people type.
+_NAMED = {
+    "black": "#000000", "white": "#ffffff", "gray": "#808080", "grey": "#808080",
+    "silver": "#c0c0c0", "red": "#ff0000", "crimson": "#dc143c", "orange": "#ffa500",
+    "gold": "#ffd700", "yellow": "#ffff00", "green": "#008000", "lime": "#00ff00",
+    "teal": "#008080", "cyan": "#00ffff", "blue": "#0000ff", "navy": "#000080",
+    "purple": "#800080", "magenta": "#ff00ff", "pink": "#ffc0cb", "brown": "#a52a2a",
+}
+
+
+def _fallback_rgb(color: Any) -> Tuple[int, int, int]:
+    """The colour a missing value paints as; the default blue when it cannot be read."""
+    named = _NAMED.get(color.strip().lower()) if isinstance(color, str) else None
+    return _hex_to_rgb(named or _to_hex(color) or "#3388ff")
+
+
 def _ramp(spec: Any) -> np.ndarray:
     """The anchor table as an (n, 3) float array, warning-and-viridis on a bad spec."""
     anchors = _anchors_of(spec)
@@ -253,7 +271,7 @@ def map_colors(
     n = len(arr)
     out = np.empty((n, 4), dtype=np.uint8)
     out[:, 3] = 255
-    fb = _hex_to_rgb(fallback)
+    fb = _fallback_rgb(fallback)
 
     if _is_numeric(arr):
         v = arr.astype(np.float64)
@@ -294,7 +312,7 @@ def _category_assignments(cats: Sequence[str], colormap: Any, fallback: str,
     """
     if isinstance(colormap, dict):
         mapping = {str(k): v for k, v in colormap.items()}
-        fb = _hex_to_rgb(fallback)
+        fb = _fallback_rgb(fallback)
         rows, missing = [], []
         for cat in cats:
             hexcode = mapping.get(str(cat))

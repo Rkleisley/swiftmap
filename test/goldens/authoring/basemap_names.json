@@ -1,6 +1,6 @@
 {
  "buffers": {},
- "doc": "Aliases, canonical dots and bare names all resolve; a second visible\n    basemap in the radio group starts hidden.",
+ "doc": "Aliases, canonical dots and bare names all resolve; a second visible\nbasemap in the radio group starts hidden.",
  "ops": [
   {
    "buffer": null,
@@ -39,6 +39,16 @@
   {
    "buffer": null,
    "op": {
+    "fields": {
+     "visible": false
+    },
+    "id": "layer_0",
+    "op": "set"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
     "layer": {
      "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors &copy; <a href=\"https://carto.com/attributions\">CARTO</a>",
      "id": "layer_2",
@@ -49,7 +59,7 @@
      "subdomains": "abcd",
      "type": "basemap",
      "url": "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-     "visible": false
+     "visible": true
     },
     "op": "add"
    }
@@ -117,7 +127,7 @@
     "name": "Open Street Map",
     "type": "basemap",
     "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    "visible": true
+    "visible": false
    },
    {
     "attribution": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
@@ -140,7 +150,7 @@
     "subdomains": "abcd",
     "type": "basemap",
     "url": "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-    "visible": false
+    "visible": true
    },
    {
     "attribution": "Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community",

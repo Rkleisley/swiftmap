@@ -3,7 +3,7 @@
   "layer_2": "AAAAAAAAQkAzMzMzMzMVwM3MzMzMDEJAzczMzMzMFMCamZmZmRlCQGZmZmZmZhTA",
   "layer_3": "ZmZmZmYmQkAAAAAAAAAUwDMzMzMzM0JAmpmZmZmZE8A="
  },
- "doc": "A `style` property column styles per feature; a uniform one collapses\n    back onto the layer and ships nothing extra.",
+ "doc": "A `style` property column styles per feature; a uniform one collapses\nback onto the layer and ships nothing extra.",
  "ops": [
   {
    "buffer": null,
@@ -65,34 +65,19 @@
      "color": "#3388ff",
      "feature_styles": [
       {
-       "color": "red",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
-       "opacity": 1.0,
-       "weight": 3
+       "color": "red"
       },
       {
        "color": "#00ff00",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
-       "opacity": 1.0,
-       "radius": 14,
-       "weight": 3
+       "radius": 14
       },
       {
-       "color": "#3388ff",
-       "fillColor": "#3388ff",
-       "fillOpacity": 0.2,
-       "opacity": 1.0,
-       "weight": 3
+       "color": "#3388ff"
       }
      ],
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_2",
      "layer_group": "Circle Markers Group",
      "name": "Mixed",
-     "opacity": 1.0,
      "properties": {
       "style": [
        "red",
@@ -105,8 +90,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -135,12 +119,9 @@
       ]
      ],
      "color": "blue",
-     "fillColor": "#3388ff",
-     "fillOpacity": 0.2,
      "id": "layer_3",
      "layer_group": "Circle Markers Group",
      "name": "Uniform",
-     "opacity": 1.0,
      "properties": {
       "style": [
        "blue",
@@ -149,8 +130,7 @@
      },
      "radius": 10,
      "type": "circle_markers",
-     "visible": true,
-     "weight": 3
+     "visible": true
     },
     "op": "add"
    }
@@ -231,34 +211,19 @@
     "color": "#3388ff",
     "feature_styles": [
      {
-      "color": "red",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
-      "opacity": 1.0,
-      "weight": 3
+      "color": "red"
      },
      {
       "color": "#00ff00",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
-      "opacity": 1.0,
-      "radius": 14,
-      "weight": 3
+      "radius": 14
      },
      {
-      "color": "#3388ff",
-      "fillColor": "#3388ff",
-      "fillOpacity": 0.2,
-      "opacity": 1.0,
-      "weight": 3
+      "color": "#3388ff"
      }
     ],
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_2",
     "layer_group": "Circle Markers Group",
     "name": "Mixed",
-    "opacity": 1.0,
     "properties": {
      "style": [
       "red",
@@ -271,8 +236,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    },
    {
     "autobind_popup": true,
@@ -288,12 +252,9 @@
      ]
     ],
     "color": "blue",
-    "fillColor": "#3388ff",
-    "fillOpacity": 0.2,
     "id": "layer_3",
     "layer_group": "Circle Markers Group",
     "name": "Uniform",
-    "opacity": 1.0,
     "properties": {
      "style": [
       "blue",
@@ -302,8 +263,7 @@
     },
     "radius": 10,
     "type": "circle_markers",
-    "visible": true,
-    "weight": 3
+    "visible": true
    }
   ],
   "layers_control_config": {},

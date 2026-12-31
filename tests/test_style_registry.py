@@ -40,21 +40,27 @@ def test_style_keys_still_derives_from_the_registry():
 
 # --- what a caller is told ----------------------------------------------------------
 def test_an_option_for_the_wrong_shape_says_so():
-    with pytest.warns(SwiftMapWarning, match="does not apply to circle_markers"):
-        warn_on_undrawn_options(["fill_color"], "add_circle_markers", "circle_markers")
+    with pytest.warns(SwiftMapWarning, match="does not apply to polyline"):
+        warn_on_undrawn_options(["fill_color"], "add_line", "polyline")
 
 
-def test_an_option_that_fits_but_is_undrawn_says_something_different():
+def test_an_option_that_fits_but_is_undrawn_says_something_different(monkeypatch):
     """
     The caller has nothing to fix here, so it must not read like a mistake they made.
-    opacity is meaningful for a point; the point shaders simply do not read it.
+    Nothing in the table is in this state today, so one is put there.
     """
-    with pytest.warns(SwiftMapWarning, match="is not drawn for markers layers yet"):
+    spec = STYLE_REGISTRY["opacity"]
+    monkeypatch.setitem(STYLE_REGISTRY, "opacity", spec._replace(
+        renders_on=spec.renders_on - {"markers"}, note="a note"))
+    with pytest.warns(SwiftMapWarning, match=r"is not drawn for markers layers yet \(a note\)"):
         warn_on_undrawn_options(["opacity"], "add_markers", "markers")
 
 
 def test_a_drawn_option_is_silent(recwarn):
-    warn_on_undrawn_options(["color", "radius"], "add_circle_markers", "circle_markers")
+    # A circle marker draws an interior and an outline, and every point its opacity.
+    warn_on_undrawn_options(["color", "radius", "fill_color", "fill_opacity", "weight",
+                             "opacity"], "add_circle_markers", "circle_markers")
+    warn_on_undrawn_options(["color", "opacity"], "add_markers", "markers")
     warn_on_undrawn_options(["weight"], "add_line", "polyline")
     # The polygon styling gap is closed: fill colour, border weight and border
     # opacity all render now, so none of them may warn.
@@ -69,22 +75,22 @@ def test_no_layer_type_means_no_capability_warnings(recwarn):
 
 
 def test_the_note_reaches_the_caller():
-    with pytest.warns(SwiftMapWarning, match="alpha from the colour itself"):
-        warn_on_undrawn_options(["opacity"], "add_markers", "markers")
+    with pytest.warns(SwiftMapWarning, match="pixels for point layers"):
+        warn_on_undrawn_options(["radius"], "add_line", "polyline")
 
 
 # --- through the real entry point ---------------------------------------------------
 def test_popping_styles_warns_for_the_layer_type():
     kwargs = {"weight": 3}
-    with pytest.warns(SwiftMapWarning, match="'weight' does not apply to circle_markers"):
-        explicit, _ = pop_style_options(kwargs, "add_circle_markers", "circle_markers")
+    with pytest.warns(SwiftMapWarning, match="'weight' does not apply to markers"):
+        explicit, _ = pop_style_options(kwargs, "add_markers", "markers")
     assert explicit == {"weight": 3}, "still passed through -- reported, not rejected"
 
 
 def test_static_style_is_checked_too():
     with pytest.warns(SwiftMapWarning, match="'fill_color'"):
         pop_style_options({"static_style": {"fill_color": "#f00"}},
-                          "add_circle_markers", "circle_markers")
+                          "add_markers", "markers")
 
 
 def test_undrawn_options_are_not_stripped():
@@ -96,7 +102,7 @@ def test_undrawn_options_are_not_stripped():
         warnings.simplefilter("ignore", SwiftMapWarning)   # asserted elsewhere; noise here
         explicit, static = pop_style_options(
             {"fill_color": "#f00", "static_style": {"weight": 2}},
-            "add_circle_markers", "circle_markers")
+            "add_markers", "markers")
     assert explicit["fill_color"] == "#f00"
     assert static["weight"] == 2
 
@@ -124,10 +130,9 @@ def test_the_table_matches_what_the_renderer_reads(name, spec):
             f"{spec.frontend!r}. If it now draws it, set renders_on and drop the note.")
 
 
-def test_point_fill_warnings_say_what_to_write_instead():
-    # A point is one disc in `color`: the Leaflet fill/stroke vocabulary is accepted
-    # and not drawn, and the warning names the fix, not just the gap.
-    with pytest.warns(SwiftMapWarning, match=r"'fill_opacity'.*#3388ff33"):
-        warn_on_undrawn_options(["fill_opacity"], "add_circle_markers", "circle_markers")
-    with pytest.warns(SwiftMapWarning, match=r"'fill_color'.*color="):
-        warn_on_undrawn_options(["fill_color"], "add_circle_markers", "markers")
+def test_pin_fill_warnings_say_what_to_write_instead():
+    # A pin is one glyph in `color`; the warning names the fix, not just the gap.
+    with pytest.warns(SwiftMapWarning, match=r"'fill_opacity'.*opacity="):
+        warn_on_undrawn_options(["fill_opacity"], "add_markers", "markers")
+    with pytest.warns(SwiftMapWarning, match=r"'fill_color'.*color=.*add_circle_markers"):
+        warn_on_undrawn_options(["fill_color"], "add_markers", "markers")

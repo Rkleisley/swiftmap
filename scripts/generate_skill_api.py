@@ -23,7 +23,7 @@ OUT = Path(__file__).resolve().parent.parent / "swiftmap/skills/swiftmap/referen
 
 GROUPS = {
     "Construct": ["__init__"],
-    "Add layers": ["add_circle_markers", "add_markers", "add_line", "add_polyline", "add_polygon",
+    "Add layers": ["add_circle_markers", "add_markers", "add_line", "add_polyline", "add_arc", "add_polygon",
                    "add_polygons", "add_shape", "add_shapes", "add_circle", "add_collection",
                    "add_geojson", "add_geostructures", "add_heatmap", "add_basemap", "add_imagery",
                    "add_child", "add_layer", "list_basemaps"],

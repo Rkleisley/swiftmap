@@ -1,6 +1,6 @@
 {
  "buffers": {},
- "doc": "The marginalia surface: legend, scale, draw, group, logo, the Layers\n    Control -- only the options given change, validated as in the frontend.",
+ "doc": "The marginalia surface: legend, scale, draw, group, logo, the Layers\nControl -- only the options given change, validated as in the frontend.",
  "ops": [
   {
    "buffer": null,

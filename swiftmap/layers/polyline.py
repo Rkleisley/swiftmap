@@ -7,6 +7,7 @@ from ._batching import batched
 from ._update import record_added_with
 from ._grouping import is_column
 from ._grouping import build_group_specs, resolve_feature_label
+from ._linepath import endpoint_lines, resolve_curve
 from ._packed import group_features, pack_geometry, subset_columns
 from .._warnings import warn, EmptyLayerWarning
 import numpy as np
@@ -25,6 +26,13 @@ def add_line(
     arrow_color: Optional[str] = None,
     arrow_style: Optional[str] = None,
     dash: Any = None,
+    curve: Any = None,
+    bend: Optional[float] = None,
+    wrap_dateline: bool = True,
+    from_lat_col: Optional[str] = None,
+    from_lon_col: Optional[str] = None,
+    to_lat_col: Optional[str] = None,
+    to_lon_col: Optional[str] = None,
     name: Optional[str] = None,
     layer_group: Optional[str] = None,
     group_multi_select: Optional[bool] = None,
@@ -97,6 +105,20 @@ def add_line(
     dash : str or list, optional
         An on,off pixel pair ('8 4' or [8, 4]) patterning the stroke,
         screen-stable at every zoom.
+    curve : {'great_circle', 'bow'}, optional
+        Curves every leg of the line; see `add_arc`, which is this with a default.
+        Straight when omitted.
+    bend : float, optional
+        For `curve='bow'`: the arc's height as a fraction of its length, default 0.2.
+        Negative bows the other way. Passing it alone selects `curve='bow'`.
+    wrap_dateline : bool, default True
+        A leg whose longitudes are more than 180 degrees apart is drawn the short way,
+        across the dateline, meeting both ends where they are plotted. False joins the
+        numbers as written, the long way round. Legs spanning exactly 180, or 360 and
+        more (a parallel from -180 to 180), are always drawn as written.
+    from_lat_col, from_lon_col, to_lat_col, to_lon_col : str, optional
+        The four columns of an origin/destination table: one line per row, the other
+        columns its properties.
     name : str, optional
         Layer name displayed in the sidebar control. If it matches a property key in the
         data, each line is named from its own value of that property.
@@ -161,8 +183,14 @@ def add_line(
     explicit_style, static_style = pop_style_options(kwargs, "add_line", "polyline")
     data_opts = pop_data_options(kwargs, "add_line", "polyline")
     label = kwargs.pop("label", None)
+    path = resolve_curve(curve, bend, "add_line")
+    if wrap_dateline is False:
+        path["wrap_dateline"] = False
+    ends = {"from_lat_col": from_lat_col, "from_lon_col": from_lon_col,
+            "to_lat_col": to_lat_col, "to_lon_col": to_lon_col}
     try:
-        lines_coords, props = parse_lines(
+        table = endpoint_lines(data, ends, bool(path.get("curve")), "add_line")
+        lines_coords, props = table if table is not None else parse_lines(
             data,
             lat_col=lat_col,
             lon_col=lon_col,
@@ -288,7 +316,8 @@ def add_line(
             n, name, props, group_specs, "Line", "Line Group").items():
         layer_id = f"layer_{self._layer_counter}"
         self._layer_counter += 1
-        coords_b, offsets_b, parts, bounds = pack_geometry("polyline", lines_coords, indices)
+        coords_b, offsets_b, parts, bounds = pack_geometry(
+            "polyline", lines_coords, indices, path)
         self._set_layer_buffer(layer_id, coords_b)
         self._set_layer_buffer(f"{layer_id}::offsets", offsets_b)
         if colors_u8 is not None:
@@ -309,6 +338,7 @@ def add_line(
             **({"arrow_color": arrow_colour} if arrow_colour else {}),
             **({"arrow_style": "chevron"} if chevron else {}),
             **({"dash": dash_list} if dash_list else {}),
+            **path,
             **({"parts": parts} if parts else {}),
             "bounds": bounds,
             # Recorded for update_layer(data=...). A column-driven name or folder
@@ -316,7 +346,7 @@ def add_line(
             "added_with": record_added_with(
                 "add_line",
                 parser={"lat_col": lat_col, "lon_col": lon_col, "line_id_col": line_id_col,
-                        "order_col": order_col, "coord_order": coord_order},
+                        "order_col": order_col, "coord_order": coord_order, **ends},
                 data_opts=data_opts, explicit_style=explicit_style,
                 static_style=static_style, label=label, fanned=fanned,
                 popup=popup, tooltip=tooltip, properties=properties),
@@ -340,3 +370,69 @@ def add_line(
 
 # Alias for Leaflet / Folium compatibility
 add_polyline = add_line
+
+
+def add_arc(
+    self,
+    data: Any,
+    from_lat_col: Optional[str] = None,
+    from_lon_col: Optional[str] = None,
+    to_lat_col: Optional[str] = None,
+    to_lon_col: Optional[str] = None,
+    curve: Optional[str] = None,
+    bend: Optional[float] = None,
+    **kwargs
+) -> "Map":
+    """
+    Adds curved lines between places: sea and air routes, flows, connections.
+
+    By default each arc is a great circle, the shortest path over the globe, and crosses
+    the dateline when that is shorter. An arc knows nothing of land: give a sea route its
+    waypoints (canals, capes, straits) and each leg between them is curved.
+
+    Parameters
+    ----------
+    data : Any
+        - One route: `[[lat, lon], [lat, lon]]`, with any number of waypoints between.
+        - Several: a list of those.
+        - An origin/destination table -- DataFrame, dict of columns or list of dicts --
+          with one arc per row. Columns named like from_lat / from_lon / to_lat / to_lon
+          (or start/end, origin/destination, source/target) are recognised; name any
+          others with the four options below. The remaining columns become properties.
+        - Anything else `add_line` reads.
+    from_lat_col, from_lon_col, to_lat_col, to_lon_col : str, optional
+        The origin and destination columns of a table.
+    curve : {'great_circle', 'bow'}, default 'great_circle'
+        'great_circle' follows the globe: nearly straight over a short distance or along
+        the equator. 'bow' is a drawn arc of a chosen height, to the left of travel, so
+        a route and its return are two arcs instead of one on top of the other.
+    bend : float, optional
+        The height of a 'bow' as a fraction of its length, default 0.2. Negative bows
+        to the right. Passing it alone selects 'bow'.
+    **kwargs
+        Everything `add_line` takes: name, layer_group, color, weight, opacity, arrows
+        ('end' marks the destination, 'segments' the middle of each leg), dash,
+        color_col, label, popup options, and the rest.
+
+    Returns
+    -------
+    Map
+        Self reference for method chaining.
+
+    Examples
+    --------
+    >>> m = Map()
+    >>> m.add_arc([[35.6, 139.8], [33.7, -118.2]], name="Tokyo - Los Angeles")
+
+    >>> # A sea route through its waypoints: Mumbai, Bab-el-Mandeb, Suez, Gibraltar
+    >>> m.add_arc([[18.9, 72.8], [12.6, 43.3], [29.9, 32.6], [36.0, -5.4]], arrows="end")
+
+    >>> # One arc per row, coloured by a column
+    >>> m.add_arc(df, from_lat_col="o_lat", from_lon_col="o_lon",
+    ...           to_lat_col="d_lat", to_lon_col="d_lon", color_col="tonnes", bend=0.2)
+    """
+    if curve is None and bend is None:
+        curve = "great_circle"
+    return self.add_line(data, curve=curve, bend=bend, from_lat_col=from_lat_col,
+                         from_lon_col=from_lon_col, to_lat_col=to_lat_col,
+                         to_lon_col=to_lon_col, **kwargs)
