@@ -15,6 +15,21 @@ export function sidebarCollapseState(container) {
     return state;
 }
 
+// Radio names, PER SIDEBAR too. Radios sharing a name in one document are one set
+// to the browser, so two maps with a "Basemaps" folder unticked each other's
+// selection. Random rather than counted: separate exports or widgets on one page
+// each carry their own copy of this module, and counters would collide.
+const radioScopeByContainer = new WeakMap();
+
+function sidebarRadioScope(container) {
+    let scope = radioScopeByContainer.get(container);
+    if (!scope) {
+        scope = Math.random().toString(36).slice(2);
+        radioScopeByContainer.set(container, scope);
+    }
+    return scope;
+}
+
 export function getLayerBounds(l, coordinateBuffers) {
     if (!l) return null;
 
@@ -204,6 +219,7 @@ export function renderSidebarControls(sidebar, layers, ctx, map, onLayerToggle) 
     sidebar.style.width = panelCollapsed ? "auto" : "";
 
     const collapsedPaths = sidebarCollapseState(sidebar);
+    const radioScope = sidebarRadioScope(sidebar);
     const groupConfigs = (ctx && ctx.groupConfigs) || {};
 
     // 1. Build a nested hierarchical tree from the flat layers list
@@ -311,7 +327,7 @@ export function renderSidebarControls(sidebar, layers, ctx, map, onLayerToggle) 
         if (!isGroup || path !== "Basemaps") {
             input = document.createElement("input");
             input.type = isMultiSelect ? "checkbox" : "radio";
-            input.name = isMultiSelect ? (isGroup ? `group_${path}` : `layer_${id}`) : `parent_${parentPath}`;
+            input.name = isMultiSelect ? (isGroup ? `group_${path}` : `layer_${id}`) : `parent_${radioScope}_${parentPath}`;
             input.style.marginRight = "6px";
             input.style.cursor = "pointer";
             input.addEventListener("click", (e) => {

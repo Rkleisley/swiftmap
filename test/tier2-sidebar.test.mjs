@@ -602,3 +602,37 @@ test("collapsing one map's control leaves another map's open", () => {
     assert.ok(!a.el.textContent.includes("Alpha"));
     assert.ok(b.el.textContent.includes("Alpha"));
 });
+
+test("two maps on one page each keep their own radio selection", () => {
+    // Radios sharing a name in one document are one set to the browser, and the
+    // name was only the folder path: rendering a second map's Basemaps unticked
+    // the first's, whose basemap was still drawn.
+    const dom = new JSDOM("<!doctype html><div id='a'></div><div id='b'></div>");
+    globalThis.document = dom.window.document;
+    globalThis.Event = dom.window.Event;
+    const mountIn = (id) => {
+        const layers = [
+            layer({ id: "1", name: "Light", layer_group: "Basemaps", visible: true }),
+            layer({ id: "2", name: "Dark", layer_group: "Basemaps", visible: false }),
+        ];
+        const model = makeModel({ layers, group_configs: { "Basemaps": { multi_select: false } } });
+        const el = dom.window.document.getElementById(id);
+        const render = () => renderSidebarControls(el, layers, contextFor(model), makeMap(), () => {});
+        render();
+        return { el, render };
+    };
+    const picked = ({ el }) => inputs(el).map(i => i.checked);
+
+    const a = mountIn("a");
+    const b = mountIn("b");
+    assert.deepEqual(picked(a), [true, false], "A keeps its selection once B renders");
+    assert.deepEqual(picked(b), [true, false]);
+
+    inputs(b.el)[1].click();
+    assert.deepEqual(picked(b), [false, true], "within one map the radios stay exclusive");
+    assert.deepEqual(picked(a), [true, false], "picking in B leaves A alone");
+
+    a.render();                                     // every sync re-renders
+    assert.deepEqual(picked(a), [true, false]);
+    assert.deepEqual(picked(b), [false, true], "A's re-render leaves B alone");
+});
