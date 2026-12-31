@@ -3,6 +3,7 @@ from ._display import extract_display_config
 from ._style import pop_style_options, pop_data_options, resolve_styles
 from ._batching import batched
 from ._targeting import bounds_of_circle
+from ._world import box_into_world, into_world, world_fields
 
 @batched
 def add_circle(
@@ -73,6 +74,8 @@ def add_circle(
         explicit_style, static_style, {}, 1,
         {"color": "#3388ff", "fill_color": "#3388ff", "fill_opacity": 0.2})
 
+    if world_fields(self):
+        location = [location[0], into_world(self, location[1])]
     self.add_child({
         "type": "circle",
         "name": name or "Circle",
@@ -81,7 +84,8 @@ def add_circle(
         "visible": True,
         "location": location,
         "radius": radius,
-        "bounds": bounds_of_circle(location, radius),
+        "bounds": box_into_world(self, bounds_of_circle(location, radius)),
+        **world_fields(self),
         **({"label": str(label)} if label is not None else {}),
         **layer_style,
         "properties": properties or {},

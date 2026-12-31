@@ -17,6 +17,30 @@ import { applySwiftmapPatch } from "../src/patch.js";
 const GOLDENS = join(dirname(fileURLToPath(import.meta.url)), "goldens", "authoring");
 
 // One JS builder per Python scenario, same names, same inputs.
+// Every kind of layer that is placed, at and over the edges of a world.
+function aroundTheWorld(options) {
+    const m = createMapModel(options);
+    const pts = { lat: [35.6, 33.7, 0.0], lon: [139.8, -118.2, 0.0], v: [1, 2, 3] };
+    m.addCircleMarkers(pts, { name: "Sites" });
+    m.addMarkers([[10.5, -30.25], [11.0, 179.5]], { name: "Pins" });
+    m.addLine([[35.6, 139.8], [33.7, -118.2]], { name: "Pacific" });
+    m.addLine([[51.5, -0.1], [48.8, 2.3]], { name: "Channel" });
+    m.addLine([[0, -180], [0, 180]], { name: "Equator" });
+    m.addArc([[40.6, -73.8], [51.5, 0.5]], { name: "Atlantic" });
+    m.addArc([[-18.1, 178.4], [-13.8, -171.8]], { name: "Fiji", bend: 0.35 });
+    m.addPolygon([[10, -10], [10, 10], [-10, 10], [-10, -10]], { name: "Gulf" });
+    m.addPolygon("MULTIPOLYGON (((170 -20, -170 -20, -170 -10, 170 -10, 170 -20), "
+        + "(178 -16, -178 -16, -178 -14, 178 -14, 178 -16)), "
+        + "((5 5, 6 5, 6 6, 5 5)))", { name: "Parts" });
+    m.addCircle([20.0, -156.0], 50000, { name: "Near" });
+    m.addCircle([1.0, 0.1], 50000, { name: "Edge" });
+    m.addHeatmap(pts, { name: "Heat" });
+    m.updateLayer("Pins", { data: [[12.0, -40.0]], append: true });
+    m.updateLayer("Channel", { data: [[51.5, -0.3], [48.8, 2.5]] });
+    m.updateLayer("Gulf", { data: [[9, -9], [9, 9], [-9, 9]] });
+    return m;
+}
+
 const SCENARIOS = {
     empty_map: () => createMapModel(),
 
@@ -99,10 +123,13 @@ const SCENARIOS = {
         m.addLine([[35.6, 139.8], [21.3, -157.9], [33.7, -118.2]], { name: "East" });
         m.addLine([[10.0, -170.1], [12.0, 175.3], [11.0, -179.2]], { name: "West" });
         m.addLine("MULTILINESTRING ((179 1, -179 2), (-178 3, -177 4))", { name: "Parts" });
-        m.addLine([[35.6, 139.8], [33.7, -118.2]], { name: "Long way", wrapDateline: false });
         m.addLine([[0, -180], [0, 180]], { name: "Equator" });
         return m;
     },
+
+    wrap_prime_meridian: () => aroundTheWorld({ wrapLon: 0 }),
+    wrap_atlantic: () => aroundTheWorld({ wrapLon: 330, noWrap: true }),
+    no_wrap: () => aroundTheWorld({ noWrap: true }),
 
     points_outlined: () => {
         const m = createMapModel();

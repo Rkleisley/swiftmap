@@ -5,7 +5,7 @@ Full parameter docs: `help(Map.<method>)`. Every `add_*` and `configure_*` retur
 
 ## Construct
 
-- `Map(center: Optional[List[float]] = None, zoom: Optional[int] = None, show_legend: bool = False, show_logo: bool = False, show_click_coordinates: bool = False, show_scale: bool = False, height: Optional[str] = None, crs: str = 'EPSG:3857', auto_sync: bool = True, **kwargs)`  
+- `Map(center: Optional[List[float]] = None, zoom: Optional[int] = None, show_legend: bool = False, show_logo: bool = False, show_click_coordinates: bool = False, show_scale: bool = False, height: Optional[str] = None, crs: str = 'EPSG:3857', auto_sync: bool = True, no_wrap: bool = False, wrap_lon: float = 180, **kwargs)`  
   The map widget. No `center`/`zoom` means the view fits the data.
 
 ## Add layers
@@ -14,7 +14,7 @@ Full parameter docs: `help(Map.<method>)`. Every `add_*` and `configure_*` retur
   Adds hardware-accelerated WebGL circle point markers to the map.
 - `m.add_markers(data: Any, lat_col: Optional[str] = None, lon_col: Optional[str] = None, geohash_col: Optional[str] = None, geohash_base: Optional[int] = None, coord_order: str = 'auto', name: Optional[str] = None, layer_group: Optional[str] = None, group_multi_select: Optional[bool] = None, cluster: bool = False, cluster_radius: int = 60, cluster_max_zoom: Optional[int] = None, **kwargs)`  
   Adds hardware-accelerated WebGL pin icon markers to the map.
-- `m.add_line(data: Any, lat_col: Optional[str] = None, lon_col: Optional[str] = None, line_id_col: Optional[str] = None, order_col: Optional[str] = None, coord_order: str = 'auto', arrows: Any = False, arrow_spacing: Any = None, arrow_color: Optional[str] = None, arrow_style: Optional[str] = None, dash: Any = None, curve: Any = None, bend: Optional[float] = None, wrap_dateline: bool = True, from_lat_col: Optional[str] = None, from_lon_col: Optional[str] = None, to_lat_col: Optional[str] = None, to_lon_col: Optional[str] = None, name: Optional[str] = None, layer_group: Optional[str] = None, group_multi_select: Optional[bool] = None, properties: Optional[Dict[str, Any]] = None, **kwargs)`  
+- `m.add_line(data: Any, lat_col: Optional[str] = None, lon_col: Optional[str] = None, line_id_col: Optional[str] = None, order_col: Optional[str] = None, coord_order: str = 'auto', arrows: Any = False, arrow_spacing: Any = None, arrow_color: Optional[str] = None, arrow_style: Optional[str] = None, dash: Any = None, curve: Any = None, bend: Optional[float] = None, from_lat_col: Optional[str] = None, from_lon_col: Optional[str] = None, to_lat_col: Optional[str] = None, to_lon_col: Optional[str] = None, name: Optional[str] = None, layer_group: Optional[str] = None, group_multi_select: Optional[bool] = None, properties: Optional[Dict[str, Any]] = None, **kwargs)`  
   Adds hardware-accelerated WebGL polyline layer(s) to the map.
 - `m.add_polyline(...)`: alias of `add_line`, same signature.
 - `m.add_arc(data: Any, from_lat_col: Optional[str] = None, from_lon_col: Optional[str] = None, to_lat_col: Optional[str] = None, to_lon_col: Optional[str] = None, curve: Optional[str] = None, bend: Optional[float] = None, **kwargs)`  

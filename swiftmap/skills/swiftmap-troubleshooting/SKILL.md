@@ -128,14 +128,26 @@ Line and arc legs whose longitudes jump more than 180 degrees are drawn the shor
 across the 180th meridian (India to Guatemala goes over the Pacific). If a line still
 goes the long way round:
 
-1. Check you did not pass `wrap_dateline=False`.
-2. Check the data was not already shifted or split by hand. Undo that; pass the real
+1. Check the data was not already shifted or split by hand. Undo that; pass the real
    longitudes (-180 to 180).
-3. For a route that should follow the globe, use `add_arc` (great circle by default).
-4. If the route must go the long way on purpose, add waypoints along it.
+2. For a route that should follow the globe, use `add_arc` (great circle by default).
+3. If the route must go the long way on purpose, add waypoints along it.
+
+To see a Pacific route in one piece instead of leaving at one edge and returning at the
+other, build the map with `Map(wrap_lon=0)`.
 
 `bounds_of` for such a layer can pass 180 (Tokyo to LA is lon 139.7 to 241.8); that is
-correct. Point markers are not repeated on world copies and polygons are not wrapped.
+correct. Point markers are not repeated on world copies.
+
+## Symptom: a polygon across the dateline is a band round the world
+
+The default map reads a polygon's longitudes as written. Build the map with
+`Map(wrap_lon=0)`, which cuts the world at the prime meridian instead; do not split the
+polygon or add 360 to it.
+
+## Symptom: the world repeats sideways
+
+Build the map with `Map(no_wrap=True)`. It cannot be changed on an existing map.
 
 ## Symptom: a warning on every build
 

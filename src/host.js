@@ -13,7 +13,7 @@
  * Optional: off(event, fn), honoured by destroy() when present.
  *
  * The core reads these keys through get(): layers, coordinate_buffers, group_configs,
- * center, zoom, crs, height, auto_sync, sync_trigger, show_logo, logo_config,
+ * center, zoom, crs, no_wrap, wrap_lon, height, auto_sync, sync_trigger, show_logo, logo_config,
  * show_legend, legend_config, layers_control_config, show_scale, scale_config,
  * show_draw, draw_config,
  * drawings, draw_seq, show_click_coordinates, time_config, time_current,

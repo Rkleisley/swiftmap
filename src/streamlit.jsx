@@ -144,6 +144,7 @@ function App() {
                       layers={view.layers} buffers={view.coordinate_buffers}
                       groupConfigs={view.group_configs}
                       center={view.center} zoom={view.zoom} crs={view.crs}
+                      noWrap={view.no_wrap} wrapLon={view.wrap_lon}
                       height={`${px}px`}
                       showLegend={view.show_legend} legendConfig={view.legend_config}
                       layersControlConfig={view.layers_control_config}

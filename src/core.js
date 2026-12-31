@@ -1,6 +1,7 @@
 import { L, provideLeaflet, requireLeaflet } from "./libs.js";
 import { warnLayerProblems } from "./validate.js";
 import { renderSidebarControls, normalizeRadioLayers, sidebarCollapseState } from "./sidebar.js";
+import { clipToWorld, fitIntoWorld, intoWorld, normalizeWrapLon, worldWest } from "./world.js";
 import { setPanelCollapsed, placePanel } from "./panel.js";
 import { deriveLegendSpec, renderLegend } from "./legend.js";
 import { renderLabels } from "./labels.js";
@@ -140,9 +141,18 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
         mapCrs = L.CRS.EPSG4326;
     }
 
+    // Where the world is cut open, and whether it is drawn once (src/world.js). Read
+    // at the mount: every layer was placed by them as it was added.
+    const noWrap = Boolean(host.get("no_wrap"));
+    const wrapLon = normalizeWrapLon(host.get("wrap_lon"));
+    const west = worldWest(wrapLon);
+    const placesWorld = noWrap || wrapLon !== 180;
+    const viewCenter = (center) => (placesWorld && Array.isArray(center) && center.length >= 2
+        ? [center[0], intoWorld(Number(center[1]), west)] : center);
+
     const map = L.map(container, {
         crs: mapCrs,
-        center: host.get("center"),
+        center: viewCenter(host.get("center")),
         zoom: host.get("zoom"),
         scrollWheelZoom: true,
         preferCanvas: true
@@ -173,6 +183,9 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
     // container) while removal, edit and drag silently did nothing.
     map.createPane("swiftmapDrawPane");
     map.getPane("swiftmapDrawPane").style.zIndex = "440";
+
+    if (noWrap) clipToWorld(map, west, ["tilePane", "overlayPane", "polygonsPane",
+                                        "polylinesPane"]);
 
     labelsGroup = L.layerGroup().addTo(map);
 
@@ -237,6 +250,7 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
     // clicked_layer_id answers "on what" ("" for open map), and click_seq bumps
     // on EVERY click so a repeat click on the same feature still fires.
     const layerEvents = {
+        inWorld: ({ lng }) => !noWrap || (lng >= west && lng <= west + 360),
         onFeatureClick: ({ layer, index, latlng }) => {
             try {
                 host.set("clicked_layer_id", layer.id);
@@ -604,6 +618,19 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
         return L.tileLayer(layer.url, options);
     }
 
+    // One world: ask for no tile outside it. Leaflet's own noWrap knows only the
+    // world from -180 to 180.
+    function oneWorld(tiles) {
+        if (!noWrap) return tiles;
+        const valid = tiles._isValidTile;
+        tiles._isValidTile = function(coords) {
+            if (!valid.call(this, coords)) return false;
+            const [nw, se] = this._tileCoordsToNwSe(coords);
+            return se.lng > west + 1e-9 && nw.lng < west + 360 - 1e-9;
+        };
+        return tiles;
+    }
+
     // Retire a glify instance the safe way: its canvas overlay never cancels the
     // redraw frame it schedules, and that frame dereferences the map unguarded --
     // removing a layer within a frame of its creation would throw from inside
@@ -740,7 +767,7 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
             if (layer.type === "basemap") {
                 if (effectiveVisible) {
                     if (!activeTileLayers[layer.name]) {
-                        const tile = getTileLayer(layer);
+                        const tile = oneWorld(getTileLayer(layer));
                         tile.addTo(map);
                         activeTileLayers[layer.name] = tile;
                     }
@@ -847,7 +874,7 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
                 colorColStroke: l.color_col_stroke,
                 curve: l.curve,
                 bend: l.bend,
-                wrapDateline: l.wrap_dateline,
+                wrapLon: l.wrap_lon,
                 arrows: l.arrows,
                 arrowSpacingPx: l.arrow_spacing_px,
                 arrowSpacingM: l.arrow_spacing_m,
@@ -1300,12 +1327,12 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
         if (center && Array.isArray(center) && center.length >= 2) {
             const mapCenter = map.getCenter();
             const mapZoom = map.getZoom();
-            const centerChanged = Math.abs(mapCenter.lat - center[0]) > 0.0001 || 
+            const centerChanged = Math.abs(mapCenter.lat - center[0]) > 0.0001 ||
                                   Math.abs(mapCenter.lng - center[1]) > 0.0001;
             const zoomChanged = mapZoom !== zoom;
             
             if (centerChanged || zoomChanged) {
-                map.setView(center, typeof zoom === "number" ? zoom : mapZoom);
+                map.setView(centerChanged ? viewCenter(center) : center, typeof zoom === "number" ? zoom : mapZoom);
             }
         } else {
             const zoom = host.get("zoom");
@@ -1335,8 +1362,8 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
     // The request carries a sequence number so an identical fit still fires a change.
     function applyFitRequest() {
         const req = host.get("fit_bounds_request") || {};
-        const bounds = req.bounds;
-        if (!bounds || bounds.length === 0) return;
+        if (!req.bounds || req.bounds.length === 0) return;
+        const bounds = placesWorld ? fitIntoWorld(req.bounds, west, noWrap) : req.bounds;
 
         // Leaflet drops a view change made while a zoom animates, so a second fit
         // hard on the first -- two table rows ticked in a row -- left the map on the

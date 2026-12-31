@@ -8,6 +8,8 @@ from .._colormaps import COLORMAPS, DEFAULT_COLORMAP, _anchors_of, resolve_color
 from ._batching import batched
 from ._grouping import build_group_specs, resolve_group_path
 from ._update import record_added_with
+from ._world import (into_world, run_shift, shift_into, short_way, world_fields,
+                     world_west)
 from .._warnings import warn, EmptyLayerWarning
 
 
@@ -224,6 +226,7 @@ def add_heatmap(
         if weight_col is not None:
             weights = _weights_or_warn(props.get(weight_col), len(lats), weight_col,
                                        f"the supplied {type(data).__name__}")
+        lons = into_world(self, lons)
         bounds = [[float(np.min(lats)), float(np.min(lons))],
                   [float(np.max(lats)), float(np.max(lons))]]
 
@@ -268,6 +271,10 @@ def add_heatmap(
             # Unclosed, like the hex boundaries: the renderer fans the ring.
             boundary_of = lambda cell: cell_ring(cell, base)[:-1]
 
+        # The cell grids know ordinary longitudes only.
+        placed = world_fields(self).get("wrap_lon")
+        if placed is not None:
+            lons = shift_into(lons, -180.0)
         sums = {}
         for i in range(len(lats)):
             cell = to_cell(float(lats[i]), float(lons[i]))
@@ -285,6 +292,8 @@ def add_heatmap(
         bounds = [[float(rings[:, 0].min()), float(rings[:, 1].min())],
                   [float(rings[:, 0].max()), float(rings[:, 1].max())]]
 
+        if placed is not None:
+            rings, bounds = _place_cells(rings, cell_counts, placed)
         self._set_layer_buffer(layer_id, rings.flatten().tobytes())
         self._set_layer_buffer(f"{layer_id}::values", values.tobytes())
         self.add_child({
@@ -323,6 +332,19 @@ def add_heatmap(
         **kwargs,
     })
     return self
+
+
+def _place_cells(rings, counts, wrap_lon):
+    """Cell rings moved, each whole, into a map that wraps at `wrap_lon`; and their box."""
+    counts = np.asarray(counts, dtype=np.int64)
+    starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
+    owner = np.repeat(np.arange(len(counts)), counts)
+    lons = rings[:, 1] + short_way(rings[:, 1], owner, starts)
+    lons = lons + run_shift(np.minimum.reduceat(lons, starts),
+                            np.maximum.reduceat(lons, starts), world_west(wrap_lon))[owner]
+    return (np.column_stack((rings[:, 0], lons)),
+            [[float(rings[:, 0].min()), float(lons.min())],
+             [float(rings[:, 0].max()), float(lons.max())]])
 
 
 def _weights_or_warn(values: Any, count: int, weight_col: str, origin: str):

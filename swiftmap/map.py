@@ -38,8 +38,10 @@ from .mapops.marginalia import (
 from .mapops.legend import (
     _LEGEND_POSITIONS, configure_legend, legend_add, legend_remove,
     legend_clear, legend_html)
+from .layers._world import normalize_wrap_lon
 from .mapops.bounds import (
-    bounds_of, fit_bounds, _request_fit, _view_stated, _view_changed, _auto_fit_extend)
+    bounds_of, fit_bounds, _request_fit, _view_stated, _view_changed, _auto_fit_extend,
+    _wrap_changed)
 from .mapops.access import (
     get_layer, find_layers, add_layer, configure_group, remove_layers,
     remove_layer, update_layer, clicked_feature)
@@ -139,12 +141,26 @@ class Map(anywidget.AnyWidget):
         - 'EPSG:4326': WGS84 Equirectangular / Plate Carrée.
     auto_sync : bool, default True
         If True, automatically syncs trait changes to the frontend JavaScript widget view.
+    no_wrap : bool, default False
+        If True, draws the world once. By default the basemap repeats sideways.
+    wrap_lon : float, default 180
+        The longitude the map wraps at: where its left and right edges meet. 180 is the
+        dateline, so the map runs -180 to 180 with Africa in the middle. 0 is the prime
+        meridian: the map runs 0 to 360 with the Pacific whole in the middle. Any
+        longitude works, -30 (mid-Atlantic) included. Pass your data with its ordinary
+        longitudes; every layer is placed for you, and `bounds_of` answers in the map's
+        own (a site at -118 is at 242 on a map that wraps at 0). A line or polygon that
+        lies over the edge is drawn at both sides.
+
+        Both are choices for the constructor: layers are placed as they are added.
 
     Examples
     --------
     >>> from swiftmap import Map
     >>> m = Map(center=[34.05, -118.24], zoom=12, crs="EPSG:3857")
     >>> m.add_basemap("Dark Matter", visible=True)
+
+    >>> pacific = Map(wrap_lon=0, no_wrap=True)      # one world, 0 to 360
     """
 
     _esm = _load_esm()
@@ -212,6 +228,7 @@ class Map(anywidget.AnyWidget):
     _view_stated = _view_stated
     _view_changed = _view_changed
     _auto_fit_extend = _auto_fit_extend
+    _wrap_changed = _wrap_changed
 
     # Layer access (mapops/access.py)
     get_layer = get_layer
@@ -242,6 +259,8 @@ class Map(anywidget.AnyWidget):
     center = _Center([36.0, -5.35]).tag(sync=True)
     zoom = _Zoom(10).tag(sync=True)
     crs = traitlets.Unicode("EPSG:3857").tag(sync=True)
+    no_wrap = traitlets.Bool(False).tag(sync=True)
+    wrap_lon = traitlets.Float(180.0).tag(sync=True)
     layers = traitlets.List([]).tag(
         sync=True,
         to_json=lambda lst, _: [item.to_dict() if hasattr(item, 'to_dict') else item for item in lst],
@@ -319,6 +338,8 @@ class Map(anywidget.AnyWidget):
         height: Optional[str] = None,
         crs: str = "EPSG:3857",
         auto_sync: bool = True,
+        no_wrap: bool = False,
+        wrap_lon: float = 180,
         **kwargs
     ):
         super().__init__(**kwargs)
@@ -349,6 +370,10 @@ class Map(anywidget.AnyWidget):
         self._auto_fit_armed = center is None and zoom is None
         self._center_known = center is not None
         self.crs = crs
+        self.no_wrap = bool(no_wrap)
+        self.wrap_lon = normalize_wrap_lon(wrap_lon)
+        # Layers are placed by these as they are added, so they are settled now.
+        self.observe(self._wrap_changed, names=["no_wrap", "wrap_lon"])
         self.show_legend = show_legend
         self.show_logo = show_logo
         self.show_click_coordinates = show_click_coordinates

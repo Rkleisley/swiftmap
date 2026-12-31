@@ -30,6 +30,7 @@ from ._packed import is_packed, pack_geometry, packed_times, subset_columns
 from ._style import resolve_styles
 from ._targeting import bounds_of_coords
 from ._time import normalize_layer_times
+from ._world import into_world
 
 # Parser options update_layer(data=...) forwards to the parsers, merged over the
 # options recorded at add time.
@@ -199,7 +200,7 @@ def _update_points(self, layer, data, append, parser, field_kwargs, rec) -> "Map
              f"Nothing changed.")
         return self
     lats = np.asarray(lats, dtype=np.float64)
-    lons = np.asarray(lons, dtype=np.float64)
+    lons = into_world(self, np.asarray(lons, dtype=np.float64))
     props = dict(props or {})
     if lats.size == 0:
         warn(f"update_layer found no points in the supplied {type(data).__name__} for "

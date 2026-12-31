@@ -14,6 +14,7 @@ import { lineDecoVertexShader, lineDecoFragmentShader, arrowVertexShader,
 import { createClusterLayer, clusterMetaKey } from "./cluster.js";
 import { drawUnits, clickTarget, featureMask } from "./packed.js";
 import { vectorCoords, lineRuns } from "./linepath.js";
+import { placeParts } from "./world.js";
 import { DEFAULT_RING_PX, RING_FRAGMENT, ringVertexShader, wireRings } from "./pointring.js";
 
 // How ONE point of a point layer looks: colour and size, per the precedence the
@@ -572,6 +573,11 @@ function trackLineSensitivity(map, instance) {
 // circle's generated ring. Feeds both the fill (earcut, in the polygon bucket) and
 // the outline (LineStrings in the outline bucket).
 function areaParts(layer, coordinateBuffers) {
+    const parts = statedAreaParts(layer, coordinateBuffers);
+    return layer.wrap_lon == null ? parts : placeParts(parts, layer.wrap_lon);
+}
+
+function statedAreaParts(layer, coordinateBuffers) {
     if (layer.type === "circle") {
         const lat = layer.location[0];
         const lon = layer.location[1];
@@ -615,6 +621,9 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
     // widget passes a live lookup; the fallback covers plain-JS consumers with the
     // config's own flag.
     const visibleNow = isFeatureVisible || ((l) => l.visible !== false);
+    // A map that draws one world hides whatever hangs over its edge; glify's hit-tests
+    // do not know.
+    const inWorld = (events && events.inWorld) || (() => true);
     // A drawn unit asks about the layer it belongs to -- for a packed feature, its
     // layer, and its own [start, end] pair when times are per feature.
     const unitVisible = (unit) => {
@@ -778,7 +787,8 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     click: (e, feature) => {
                         if (!feature || !feature.properties || feature.properties.isBorder
                                 || !feature.properties.layer
-                                || !unitVisible(feature.properties.layer)) return;
+                                || !unitVisible(feature.properties.layer)
+                                || !inWorld(e.latlng)) return;
                         registerClickMatch(map, 2, () => {
                             if (feature && feature.properties && feature.properties.layer) {
                                 const layer = feature.properties.layer;
@@ -799,7 +809,8 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                         this._isHovering = true;
                         if (feature && feature.properties && !feature.properties.isBorder
                                 && feature.properties.layer
-                                && unitVisible(feature.properties.layer)) {
+                                && unitVisible(feature.properties.layer)
+                                && inWorld(e.latlng)) {
                             registerHoverMatch(map, 2, () => {
                                 const layer = feature.properties.layer;
                                 map.getContainer().style.cursor = 'pointer';
@@ -1004,7 +1015,8 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     },
                     click: (e, feature) => {
                         if (!feature || !feature.properties || !feature.properties.layer
-                                || !unitVisible(feature.properties.layer)) return;
+                                || !unitVisible(feature.properties.layer)
+                                || !inWorld(e.latlng)) return;
                         registerClickMatch(map, 3, () => {
                             if (feature && feature.properties && feature.properties.layer) {
                                 const layer = feature.properties.layer;
@@ -1024,7 +1036,8 @@ export async function renderMergedGlLayer(map, type, layersList, coordinateBuffe
                     hover: (e, feature) => {
                         this._isHovering = true;
                         if (feature && feature.properties && feature.properties.layer
-                                && unitVisible(feature.properties.layer)) {
+                                && unitVisible(feature.properties.layer)
+                                && inWorld(e.latlng)) {
                             registerHoverMatch(map, 3, () => {
                                 const layer = feature.properties.layer;
                                 map.getContainer().style.cursor = 'pointer';

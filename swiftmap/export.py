@@ -147,8 +147,8 @@ setTimeout(window.__swiftmapBridge, 0);"""
 # offline); the auto-fit union rides in fit_bounds_request (an export opens on its
 # data exactly like the live widget).
 STATE_KEYS = (
-    "layers", "group_configs", "center", "zoom", "crs", "show_logo", "logo_config",
-    "show_legend", "show_click_coordinates", "show_scale", "scale_config", "show_draw",
+    "layers", "group_configs", "center", "zoom", "crs", "no_wrap", "wrap_lon",
+    "show_logo", "logo_config", "show_legend", "show_click_coordinates", "show_scale", "scale_config", "show_draw",
     "draw_config", "drawings", "height", "legend_config", "fit_bounds_request",
     "time_config", "time_current", "layers_control_config",
 )

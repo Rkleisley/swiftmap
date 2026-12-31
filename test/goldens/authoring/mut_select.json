@@ -315,6 +315,7 @@
   "layers_control_config": {},
   "legend_config": {},
   "logo_config": {},
+  "no_wrap": false,
   "scale_config": {},
   "show_click_coordinates": false,
   "show_draw": false,
@@ -324,6 +325,7 @@
   "sync_trigger": 0,
   "time_config": {},
   "time_current": 0.0,
+  "wrap_lon": 180.0,
   "zoom": 10
  }
 }

@@ -1,0 +1,1174 @@
+{
+ "buffers": {
+  "layer_10": "AAAAAAAANMAAAAAAAEBlQAAAAAAAADTAAAAAAABAZcAAAAAAAAAkwAAAAAAAQGXAAAAAAAAAJMAAAAAAAEBlQAAAAAAAADTAAAAAAABAZUAAAAAAAAAwwAAAAAAAQGZAAAAAAAAAMMAAAAAAAEBmwAAAAAAAACzAAAAAAABAZsAAAAAAAAAswAAAAAAAQGZAAAAAAAAAMMAAAAAAAEBmQAAAAAAAABRAAAAAAAAAFEAAAAAAAAAUQAAAAAAAABhAAAAAAAAAGEAAAAAAAAAYQAAAAAAAABRAAAAAAAAAFEA=",
+  "layer_10::offsets": "AAAAAA4AAAA=",
+  "layer_13": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcAAAAAAAAAAAAAAAAAAAAAA",
+  "layer_2": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcAAAAAAAAAAAAAAAAAAAAAA",
+  "layer_3": "AAAAAAAAJUAAAAAAAEA+wAAAAAAAACZAAAAAAABwZkAAAAAAAAAoQAAAAAAAAETA",
+  "layer_4": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcA=",
+  "layer_4::offsets": "AAAAAAIAAAA=",
+  "layer_5": "AAAAAADASUAzMzMzMzPTv2ZmZmZmZkhAAAAAAAAABEA=",
+  "layer_5::offsets": "AAAAAAIAAAA=",
+  "layer_6": "AAAAAAAAAAAAAAAAAIBmwAAAAAAAAAAAAAAAAACAZkA=",
+  "layer_6::offsets": "AAAAAAIAAAA=",
+  "layer_7": "zczMzMxMREAzMzMzM3NSwAAAAAAAwElAAAAAAAAA4D8=",
+  "layer_7::offsets": "AAAAAAIAAAA=",
+  "layer_8": "mpmZmZkZMsDNzMzMzExmQJqZmZmZmSvAmpmZmZl5ZcA=",
+  "layer_8::offsets": "AAAAAAIAAAA=",
+  "layer_9": "AAAAAAAAIkAAAAAAAAAiwAAAAAAAACJAAAAAAAAAIkAAAAAAAAAiwAAAAAAAACJAAAAAAAAAIkAAAAAAAAAiwA==",
+  "layer_9::offsets": "AAAAAAQAAAA="
+ },
+ "doc": "The ordinary world, drawn once.",
+ "ops": [
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+     "id": "layer_0",
+     "layer_group": "Basemaps",
+     "max_native_zoom": 19,
+     "max_zoom": 22,
+     "name": "Open Street Map",
+     "type": "basemap",
+     "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "attribution": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+     "id": "layer_1",
+     "layer_group": "Basemaps",
+     "max_native_zoom": 16,
+     "max_zoom": 22,
+     "name": "World Gray Canvas",
+     "type": "basemap",
+     "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+     "visible": false
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcAAAAAAAAAAAAAAAAAAAAAA",
+   "op": {
+    "id": "layer_2",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       0.0,
+       -118.2
+      ],
+      [
+       35.6,
+       139.8
+      ]
+     ],
+     "color": "#3388ff",
+     "id": "layer_2",
+     "layer_group": "Circle Markers Group",
+     "name": "Sites",
+     "properties": {
+      "v": [
+       1,
+       2,
+       3
+      ]
+     },
+     "radius": 10,
+     "type": "circle_markers",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "AAAAAAAAJUAAAAAAAEA+wAAAAAAAACZAAAAAAABwZkA=",
+   "op": {
+    "id": "layer_3",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       10.5,
+       -30.25
+      ],
+      [
+       11.0,
+       179.5
+      ]
+     ],
+     "color": "#e61a26",
+     "id": "layer_3",
+     "layer_group": "Markers Group",
+     "name": "Pins",
+     "properties": {},
+     "type": "markers",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcA=",
+   "op": {
+    "id": "layer_4",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAIAAAA=",
+   "op": {
+    "id": "layer_4::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       33.7,
+       139.8
+      ],
+      [
+       35.6,
+       241.8
+      ]
+     ],
+     "color": "#3388ff",
+     "feature_count": 1,
+     "id": "layer_4",
+     "layer_group": "Line Group",
+     "name": "Pacific",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "AAAAAADASUCamZmZmZm5v2ZmZmZmZkhAZmZmZmZmAkA=",
+   "op": {
+    "id": "layer_5",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAIAAAA=",
+   "op": {
+    "id": "layer_5::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       48.8,
+       -0.1
+      ],
+      [
+       51.5,
+       2.3
+      ]
+     ],
+     "color": "#3388ff",
+     "feature_count": 1,
+     "id": "layer_5",
+     "layer_group": "Line Group",
+     "name": "Channel",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "AAAAAAAAAAAAAAAAAIBmwAAAAAAAAAAAAAAAAACAZkA=",
+   "op": {
+    "id": "layer_6",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAIAAAA=",
+   "op": {
+    "id": "layer_6::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       0.0,
+       -180.0
+      ],
+      [
+       0.0,
+       180.0
+      ]
+     ],
+     "color": "#3388ff",
+     "feature_count": 1,
+     "id": "layer_6",
+     "layer_group": "Line Group",
+     "name": "Equator",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "zczMzMxMREAzMzMzM3NSwAAAAAAAwElAAAAAAAAA4D8=",
+   "op": {
+    "id": "layer_7",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAIAAAA=",
+   "op": {
+    "id": "layer_7::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       40.6,
+       -73.8
+      ],
+      [
+       53.814194,
+       0.5
+      ]
+     ],
+     "color": "#3388ff",
+     "curve": "great_circle",
+     "feature_count": 1,
+     "id": "layer_7",
+     "layer_group": "Line Group",
+     "name": "Atlantic",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "mpmZmZkZMsDNzMzMzExmQJqZmZmZmSvAmpmZmZl5ZcA=",
+   "op": {
+    "id": "layer_8",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAIAAAA=",
+   "op": {
+    "id": "layer_8::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bend": 0.35,
+     "bounds": [
+      [
+       -18.1,
+       178.4
+      ],
+      [
+       -12.282906,
+       188.2
+      ]
+     ],
+     "color": "#3388ff",
+     "curve": "bow",
+     "feature_count": 1,
+     "id": "layer_8",
+     "layer_group": "Line Group",
+     "name": "Fiji",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "AAAAAAAAJEAAAAAAAAAkwAAAAAAAACRAAAAAAAAAJEAAAAAAAAAkwAAAAAAAACRAAAAAAAAAJMAAAAAAAAAkwAAAAAAAACRAAAAAAAAAJMA=",
+   "op": {
+    "id": "layer_9",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAUAAAA=",
+   "op": {
+    "id": "layer_9::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       -10.0,
+       -10.0
+      ],
+      [
+       10.0,
+       10.0
+      ]
+     ],
+     "color": "#3388ff",
+     "feature_count": 1,
+     "fillOpacity": 0.2,
+     "id": "layer_9",
+     "layer_group": "Polygon Group",
+     "name": "Gulf",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polygon",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "AAAAAAAANMAAAAAAAEBlQAAAAAAAADTAAAAAAABAZcAAAAAAAAAkwAAAAAAAQGXAAAAAAAAAJMAAAAAAAEBlQAAAAAAAADTAAAAAAABAZUAAAAAAAAAwwAAAAAAAQGZAAAAAAAAAMMAAAAAAAEBmwAAAAAAAACzAAAAAAABAZsAAAAAAAAAswAAAAAAAQGZAAAAAAAAAMMAAAAAAAEBmQAAAAAAAABRAAAAAAAAAFEAAAAAAAAAUQAAAAAAAABhAAAAAAAAAGEAAAAAAAAAYQAAAAAAAABRAAAAAAAAAFEA=",
+   "op": {
+    "id": "layer_10",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAA4AAAA=",
+   "op": {
+    "id": "layer_10::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       -20.0,
+       -170.0
+      ],
+      [
+       6.0,
+       170.0
+      ]
+     ],
+     "color": "#3388ff",
+     "feature_count": 1,
+     "fillOpacity": 0.2,
+     "id": "layer_10",
+     "layer_group": "Polygon Group",
+     "name": "Parts",
+     "opacity": 1.0,
+     "properties": {},
+     "rings": [
+      [
+       [
+        5,
+        5
+       ],
+       [
+        4
+       ]
+      ]
+     ],
+     "type": "polygon",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       19.550844412504492,
+       -156.4779813925961
+      ],
+      [
+       20.449155587495508,
+       -155.5220186074039
+      ]
+     ],
+     "color": "#3388ff",
+     "fillColor": "#3388ff",
+     "fillOpacity": 0.2,
+     "id": "layer_11",
+     "layer_group": "Circle Group",
+     "location": [
+      20.0,
+      -156.0
+     ],
+     "name": "Near",
+     "properties": {},
+     "radius": 50000,
+     "type": "circle",
+     "visible": true,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       0.5508444125044916,
+       -0.3492240064875618
+      ],
+      [
+       1.4491555874955084,
+       0.5492240064875619
+      ]
+     ],
+     "color": "#3388ff",
+     "fillColor": "#3388ff",
+     "fillOpacity": 0.2,
+     "id": "layer_12",
+     "layer_group": "Circle Group",
+     "location": [
+      1.0,
+      0.1
+     ],
+     "name": "Edge",
+     "properties": {},
+     "radius": 50000,
+     "type": "circle",
+     "visible": true,
+     "wrap_lon": 180.0
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcAAAAAAAAAAAAAAAAAAAAAA",
+   "op": {
+    "id": "layer_13",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "layer": {
+     "auto_normalize": true,
+     "bounds": [
+      [
+       0.0,
+       -118.2
+      ],
+      [
+       35.6,
+       139.8
+      ]
+     ],
+     "id": "layer_13",
+     "layer_group": "Heatmap Group",
+     "legend": {
+      "anchors": [
+       "#440154",
+       "#482878",
+       "#3e4989",
+       "#31688e",
+       "#26828e",
+       "#1f9e89",
+       "#35b779",
+       "#6ece58",
+       "#b5de2b",
+       "#fde725"
+      ],
+      "field": "density",
+      "kind": "ramp",
+      "vmax": "high",
+      "vmin": "low"
+     },
+     "max_intensity": null,
+     "name": "Heat",
+     "opacity": 1.0,
+     "properties": {
+      "v": [
+       1,
+       2,
+       3
+      ]
+     },
+     "radius": 25,
+     "ramp": [
+      "#440154",
+      "#482878",
+      "#3e4989",
+      "#31688e",
+      "#26828e",
+      "#1f9e89",
+      "#35b779",
+      "#6ece58",
+      "#b5de2b",
+      "#fde725"
+     ],
+     "type": "heatmap",
+     "visible": true
+    },
+    "op": "add"
+   }
+  },
+  {
+   "buffer": "AAAAAAAAKEAAAAAAAABEwA==",
+   "op": {
+    "id": "layer_3",
+    "op": "buffer_append"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "base": 2,
+    "count": 1,
+    "id": "layer_3",
+    "op": "append",
+    "properties": {}
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "fields": {
+     "bounds": [
+      [
+       10.5,
+       -40.0
+      ],
+      [
+       12.0,
+       179.5
+      ]
+     ]
+    },
+    "id": "layer_3",
+    "op": "set"
+   }
+  },
+  {
+   "buffer": "AAAAAADASUAzMzMzMzPTv2ZmZmZmZkhAAAAAAAAABEA=",
+   "op": {
+    "id": "layer_5",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "id": "layer_5",
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       48.8,
+       -0.3
+      ],
+      [
+       51.5,
+       2.5
+      ]
+     ],
+     "color": "#3388ff",
+     "feature_count": 1,
+     "id": "layer_5",
+     "layer_group": "Line Group",
+     "name": "Channel",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polyline",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "replace"
+   }
+  },
+  {
+   "buffer": "AAAAAAAAIkAAAAAAAAAiwAAAAAAAACJAAAAAAAAAIkAAAAAAAAAiwAAAAAAAACJAAAAAAAAAIkAAAAAAAAAiwA==",
+   "op": {
+    "id": "layer_9",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": "AAAAAAQAAAA=",
+   "op": {
+    "id": "layer_9::offsets",
+    "op": "buffer"
+   }
+  },
+  {
+   "buffer": null,
+   "op": {
+    "id": "layer_9",
+    "layer": {
+     "autobind_popup": true,
+     "autobind_tooltip": true,
+     "bounds": [
+      [
+       -9.0,
+       -9.0
+      ],
+      [
+       9.0,
+       9.0
+      ]
+     ],
+     "color": "#3388ff",
+     "feature_count": 1,
+     "fillOpacity": 0.2,
+     "id": "layer_9",
+     "layer_group": "Polygon Group",
+     "name": "Gulf",
+     "opacity": 1.0,
+     "properties": {},
+     "type": "polygon",
+     "visible": true,
+     "weight": 3,
+     "wrap_lon": 180.0
+    },
+    "op": "replace"
+   }
+  }
+ ],
+ "scenario": "no_wrap",
+ "state": {
+  "auto_sync": true,
+  "center": [
+   36.0,
+   -5.35
+  ],
+  "crs": "EPSG:3857",
+  "draw_config": {},
+  "draw_seq": 0,
+  "drawings": [],
+  "fit_bounds_request": {
+   "bounds": [
+    [
+     -20.0,
+     -180.0
+    ],
+    [
+     53.814194,
+     241.8
+    ]
+   ],
+   "max_zoom": 15,
+   "padding": 30,
+   "seq": 15,
+   "zoom_offset": 0
+  },
+  "group_configs": {
+   "Basemaps": {
+    "multi_select": false
+   },
+   "Circle Group": {
+    "multi_select": true
+   },
+   "Circle Markers Group": {
+    "multi_select": true
+   },
+   "Heatmap Group": {
+    "multi_select": true
+   },
+   "Line Group": {
+    "multi_select": true
+   },
+   "Markers Group": {
+    "multi_select": true
+   },
+   "Polygon Group": {
+    "multi_select": true
+   }
+  },
+  "height": "",
+  "layers": [
+   {
+    "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+    "id": "layer_0",
+    "layer_group": "Basemaps",
+    "max_native_zoom": 19,
+    "max_zoom": 22,
+    "name": "Open Street Map",
+    "type": "basemap",
+    "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "visible": true
+   },
+   {
+    "attribution": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    "id": "layer_1",
+    "layer_group": "Basemaps",
+    "max_native_zoom": 16,
+    "max_zoom": 22,
+    "name": "World Gray Canvas",
+    "type": "basemap",
+    "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "visible": false
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      0.0,
+      -118.2
+     ],
+     [
+      35.6,
+      139.8
+     ]
+    ],
+    "color": "#3388ff",
+    "id": "layer_2",
+    "layer_group": "Circle Markers Group",
+    "name": "Sites",
+    "properties": {
+     "v": [
+      1,
+      2,
+      3
+     ]
+    },
+    "radius": 10,
+    "type": "circle_markers",
+    "visible": true
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      10.5,
+      -40.0
+     ],
+     [
+      12.0,
+      179.5
+     ]
+    ],
+    "color": "#e61a26",
+    "id": "layer_3",
+    "layer_group": "Markers Group",
+    "name": "Pins",
+    "properties": {},
+    "type": "markers",
+    "visible": true
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      33.7,
+      139.8
+     ],
+     [
+      35.6,
+      241.8
+     ]
+    ],
+    "color": "#3388ff",
+    "feature_count": 1,
+    "id": "layer_4",
+    "layer_group": "Line Group",
+    "name": "Pacific",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3,
+    "wrap_lon": 180.0
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      48.8,
+      -0.3
+     ],
+     [
+      51.5,
+      2.5
+     ]
+    ],
+    "color": "#3388ff",
+    "feature_count": 1,
+    "id": "layer_5",
+    "layer_group": "Line Group",
+    "name": "Channel",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3,
+    "wrap_lon": 180.0
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      0.0,
+      -180.0
+     ],
+     [
+      0.0,
+      180.0
+     ]
+    ],
+    "color": "#3388ff",
+    "feature_count": 1,
+    "id": "layer_6",
+    "layer_group": "Line Group",
+    "name": "Equator",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3,
+    "wrap_lon": 180.0
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      40.6,
+      -73.8
+     ],
+     [
+      53.814194,
+      0.5
+     ]
+    ],
+    "color": "#3388ff",
+    "curve": "great_circle",
+    "feature_count": 1,
+    "id": "layer_7",
+    "layer_group": "Line Group",
+    "name": "Atlantic",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3,
+    "wrap_lon": 180.0
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bend": 0.35,
+    "bounds": [
+     [
+      -18.1,
+      178.4
+     ],
+     [
+      -12.282906,
+      188.2
+     ]
+    ],
+    "color": "#3388ff",
+    "curve": "bow",
+    "feature_count": 1,
+    "id": "layer_8",
+    "layer_group": "Line Group",
+    "name": "Fiji",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polyline",
+    "visible": true,
+    "weight": 3,
+    "wrap_lon": 180.0
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      -9.0,
+      -9.0
+     ],
+     [
+      9.0,
+      9.0
+     ]
+    ],
+    "color": "#3388ff",
+    "feature_count": 1,
+    "fillOpacity": 0.2,
+    "id": "layer_9",
+    "layer_group": "Polygon Group",
+    "name": "Gulf",
+    "opacity": 1.0,
+    "properties": {},
+    "type": "polygon",
+    "visible": true,
+    "weight": 3,
+    "wrap_lon": 180.0
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      -20.0,
+      -170.0
+     ],
+     [
+      6.0,
+      170.0
+     ]
+    ],
+    "color": "#3388ff",
+    "feature_count": 1,
+    "fillOpacity": 0.2,
+    "id": "layer_10",
+    "layer_group": "Polygon Group",
+    "name": "Parts",
+    "opacity": 1.0,
+    "properties": {},
+    "rings": [
+     [
+      [
+       5,
+       5
+      ],
+      [
+       4
+      ]
+     ]
+    ],
+    "type": "polygon",
+    "visible": true,
+    "weight": 3,
+    "wrap_lon": 180.0
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      19.550844412504492,
+      -156.4779813925961
+     ],
+     [
+      20.449155587495508,
+      -155.5220186074039
+     ]
+    ],
+    "color": "#3388ff",
+    "fillColor": "#3388ff",
+    "fillOpacity": 0.2,
+    "id": "layer_11",
+    "layer_group": "Circle Group",
+    "location": [
+     20.0,
+     -156.0
+    ],
+    "name": "Near",
+    "properties": {},
+    "radius": 50000,
+    "type": "circle",
+    "visible": true,
+    "wrap_lon": 180.0
+   },
+   {
+    "autobind_popup": true,
+    "autobind_tooltip": true,
+    "bounds": [
+     [
+      0.5508444125044916,
+      -0.3492240064875618
+     ],
+     [
+      1.4491555874955084,
+      0.5492240064875619
+     ]
+    ],
+    "color": "#3388ff",
+    "fillColor": "#3388ff",
+    "fillOpacity": 0.2,
+    "id": "layer_12",
+    "layer_group": "Circle Group",
+    "location": [
+     1.0,
+     0.1
+    ],
+    "name": "Edge",
+    "properties": {},
+    "radius": 50000,
+    "type": "circle",
+    "visible": true,
+    "wrap_lon": 180.0
+   },
+   {
+    "auto_normalize": true,
+    "bounds": [
+     [
+      0.0,
+      -118.2
+     ],
+     [
+      35.6,
+      139.8
+     ]
+    ],
+    "id": "layer_13",
+    "layer_group": "Heatmap Group",
+    "legend": {
+     "anchors": [
+      "#440154",
+      "#482878",
+      "#3e4989",
+      "#31688e",
+      "#26828e",
+      "#1f9e89",
+      "#35b779",
+      "#6ece58",
+      "#b5de2b",
+      "#fde725"
+     ],
+     "field": "density",
+     "kind": "ramp",
+     "vmax": "high",
+     "vmin": "low"
+    },
+    "max_intensity": null,
+    "name": "Heat",
+    "opacity": 1.0,
+    "properties": {
+     "v": [
+      1,
+      2,
+      3
+     ]
+    },
+    "radius": 25,
+    "ramp": [
+     "#440154",
+     "#482878",
+     "#3e4989",
+     "#31688e",
+     "#26828e",
+     "#1f9e89",
+     "#35b779",
+     "#6ece58",
+     "#b5de2b",
+     "#fde725"
+    ],
+    "type": "heatmap",
+    "visible": true
+   }
+  ],
+  "layers_control_config": {},
+  "legend_config": {},
+  "logo_config": {},
+  "no_wrap": true,
+  "scale_config": {},
+  "show_click_coordinates": false,
+  "show_draw": false,
+  "show_legend": false,
+  "show_logo": false,
+  "show_scale": false,
+  "sync_trigger": 0,
+  "time_config": {},
+  "time_current": 0.0,
+  "wrap_lon": 180.0,
+  "zoom": 10
+ }
+}

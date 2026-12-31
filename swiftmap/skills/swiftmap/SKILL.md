@@ -181,9 +181,22 @@ m.add_arc([[18.9, 72.8], [12.6, 43.3], [29.9, 32.6], [36.0, -5.4]],  # sea route
 
 **The dateline.** Line and arc legs that jump more than 180 degrees of longitude are
 drawn the short way across the 180th meridian. Do not shift or split your data to
-fix this. `wrap_dateline=False` draws a line exactly as written. Bounds of such a layer
-can pass 180 (Tokyo to LA spans lon 139.7 to 241.8); that is expected. Only lines are
-handled: point markers are not repeated on world copies, and polygons are not wrapped.
+fix this. Bounds of such a layer can pass 180 (Tokyo to LA spans lon 139.7 to 241.8);
+that is expected. Point markers are not repeated on world copies.
+
+**One world, and where it is cut.** Two arguments of `Map(...)`, set only there:
+
+```python
+m = Map(no_wrap=True)                 # the world once, not repeated sideways
+m = Map(wrap_lon=0)                   # edges at the prime meridian: 0..360, Pacific centred
+m = Map(wrap_lon=0, no_wrap=True)     # both
+```
+
+- `wrap_lon` is any longitude; 180 (default) is the dateline, 0 the prime meridian.
+- Use `wrap_lon=0` for Pacific data, above all polygons that cross the dateline: on the
+  default map those are read as written and come out as a band round the world.
+- Pass ordinary longitudes (-180 to 180) whatever `wrap_lon` is. Never add 360 yourself.
+- `bounds_of` answers in the map's own longitudes: LA is at 241.8 on `Map(wrap_lon=0)`.
 
 ## Popups, tooltips, labels
 

@@ -27,6 +27,7 @@ import numpy as np
 from ..parsers.sources._utils import LineGeom, PolygonGeom
 from ._grouping import resolve_group_path, resolve_layer_name, static_group_path, is_column
 from ._linepath import line_bounds
+from ._world import area_bounds
 from ._time import detect_time_fields, normalize_layer_times
 
 
@@ -62,8 +63,8 @@ def pack_geometry(ltype: str, feats: Sequence[Any], indices: Sequence[int],
     whose geometry is one ring or one run -- the default the renderer assumes --
     and None as a whole when no feature needs one.
 
-    `path` holds a line layer's curve / bend / wrap_dateline fields, which its bounds
-    follow (_linepath.py).
+    `path` holds the fields that decide where the features are drawn, which the bounds
+    follow: a line layer's curve and bend (_linepath.py), and `wrap_lon` (_world.py).
     """
     chunks = []
     counts = np.zeros(len(indices), dtype=np.int64)
@@ -90,6 +91,8 @@ def pack_geometry(ltype: str, feats: Sequence[Any], indices: Sequence[int],
     bounds = None
     if coords.size and ltype == "polyline":
         bounds = line_bounds(path or {}, coords, _run_lengths(tables, counts))
+    elif coords.size and path and path.get("wrap_lon") is not None:
+        bounds = area_bounds(path.get("wrap_lon"), coords.reshape(-1, 2), tables, counts)
     elif coords.size:
         lats, lons = coords[0::2], coords[1::2]
         bounds = [[float(lats.min()), float(lons.min())],
@@ -262,6 +265,9 @@ def features_of(layer: Any, coordinate_buffers: Dict[str, bytes]) -> List[Dict[s
                              if len(run) else None)
         if feature["bounds"] and config.get("type") == "polyline":
             feature["bounds"] = line_bounds(config, run, feature.get("parts") or [len(run)])
+        elif feature["bounds"] and config.get("wrap_lon") is not None:
+            feature["bounds"] = area_bounds(config["wrap_lon"], run,
+                                            [feature.get("rings")], [len(run)])
         feature["layer_id"] = lid
         feature["index"] = i
         out.append(feature)
@@ -348,11 +354,14 @@ def matching_bounds(layer: Any, coordinate_buffers: Dict[str, bytes],
         counts = vertex_counts_of(coordinate_buffers, layer.get("id"), len(mask))
         owner = np.repeat(np.arange(len(counts)), counts)
         coords = coords_all[mask[owner]] if len(owner) == len(coords_all) else coords_all
-        if layer.get("type") == "polyline" and len(owner) == len(coords_all):
-            tables = layer.get("parts") or [None] * len(counts)
+        line, wrap_lon = layer.get("type") == "polyline", layer.get("wrap_lon")
+        if (line or wrap_lon is not None) and len(owner) == len(coords_all):
+            tables = layer.get("parts" if line else "rings") or [None] * len(counts)
             kept = np.flatnonzero(mask)
-            return line_bounds(layer, coords, _run_lengths([tables[i] for i in kept],
-                                                           counts[kept]))
+            tables = [tables[i] for i in kept]
+            if line:
+                return line_bounds(layer, coords, _run_lengths(tables, counts[kept]))
+            return area_bounds(wrap_lon, coords, tables, counts[kept])
     else:
         return layer.get("bounds")
     if not len(coords):

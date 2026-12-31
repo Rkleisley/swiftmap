@@ -47,7 +47,6 @@ test("out and back over the dateline needs two copies, not three", () => {
 test("round-the-world and half-world legs are drawn as written", () => {
     assert.equal(lineRuns(line([[0, -180], [0, 180]]), {}).length, 1);
     assert.equal(lineRuns(line([[0, -90], [0, 90]]), {}).length, 1);
-    assert.equal(lineRuns(line([TOKYO, LA], { wrap_dateline: false }), {}).length, 1);
 });
 
 test("a great circle passes through the known midpoint", () => {

@@ -233,8 +233,23 @@ m.add_circle_markers(df, color="navy", fill_color="white", weight=3)       # rin
 
 **Across the dateline.** A line whose longitudes jump by more than 180° is drawn the
 short way, over the dateline, and meets both of its ends; no shifting or splitting of
-the data is needed. `wrap_dateline=False` draws the numbers as written. Polygons that
-cross the dateline are not handled yet: split them at ±180° yourself.
+the data is needed.
+
+**One world, cut where you like.** `no_wrap=True` draws the world once instead of
+repeating it sideways, and `wrap_lon` is the longitude its edges meet at: 180 (the
+default) is the dateline, 0 the prime meridian, and any other degree works too.
+
+```python
+m = Map(wrap_lon=0)                    # 0 to 360, the Pacific whole in the middle
+m = Map(wrap_lon=0, no_wrap=True)      # the same, drawn once
+m = Map(wrap_lon=-30)                  # cut down the mid-Atlantic
+```
+
+Pass your data with its ordinary longitudes and every layer is placed for you; a line or
+polygon that lies over the edge is drawn at both sides. A polygon across the dateline is
+read as written on the default map, so a Pacific one belongs on a map with `wrap_lon=0`.
+Images are drawn once, at the eastern side, when they lie over the edge. Both options go
+to `Map(...)`: layers are placed as they are added.
 
 **Style from your data, row by row.** A `style` property or column is applied per
 feature, so one DataFrame can carry its own appearance:

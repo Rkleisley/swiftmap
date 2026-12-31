@@ -10,6 +10,7 @@ from ._grouping import is_column
 from ._grouping import build_group_specs, resolve_feature_label
 from ._linepath import endpoint_lines, resolve_curve
 from ._packed import group_features, pack_geometry, subset_columns
+from ._world import world_fields
 from .._warnings import warn, EmptyLayerWarning
 import numpy as np
 
@@ -29,7 +30,6 @@ def add_line(
     dash: Any = None,
     curve: Any = None,
     bend: Optional[float] = None,
-    wrap_dateline: bool = True,
     from_lat_col: Optional[str] = None,
     from_lon_col: Optional[str] = None,
     to_lat_col: Optional[str] = None,
@@ -112,11 +112,6 @@ def add_line(
     bend : float, optional
         For `curve='bow'`: the arc's height as a fraction of its length, default 0.2.
         Negative bows the other way. Passing it alone selects `curve='bow'`.
-    wrap_dateline : bool, default True
-        A leg whose longitudes are more than 180 degrees apart is drawn the short way,
-        across the dateline, meeting both ends where they are plotted. False joins the
-        numbers as written, the long way round. Legs spanning exactly 180, or 360 and
-        more (a parallel from -180 to 180), are always drawn as written.
     from_lat_col, from_lon_col, to_lat_col, to_lon_col : str, optional
         The four columns of an origin/destination table: one line per row, the other
         columns its properties.
@@ -187,8 +182,7 @@ def add_line(
     data_opts = pop_data_options(kwargs, "add_line", "polyline")
     label = kwargs.pop("label", None)
     path = resolve_curve(curve, bend, "add_line")
-    if wrap_dateline is False:
-        path["wrap_dateline"] = False
+    path.update(world_fields(self))
     ends = {"from_lat_col": from_lat_col, "from_lon_col": from_lon_col,
             "to_lat_col": to_lat_col, "to_lon_col": to_lon_col}
     try:

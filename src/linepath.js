@@ -17,6 +17,8 @@
 // Python needs the same geometry for one thing, a layer's bounds
 // (swiftmap/layers/_linepath.py); the authoring goldens hold the two together.
 
+import { legShift, worldShift, worldShifts, worldWest } from "./world.js";
+
 const RAD = Math.PI / 180;
 const BOW_SEGMENTS = 48;
 const BOUNDS_SAMPLES = 64;
@@ -44,21 +46,6 @@ export function vectorCoords(layer, coordinateBuffers) {
         out[i] = [flat[i * 2], flat[i * 2 + 1]];
     }
     return out;
-}
-
-// How far a leg's far end moves, in degrees, for the leg to run the short way. A gap
-// of exactly 180 has no short way, and one of 360 or more already states a trip
-// round the world (a parallel from -180 to 180): both stay as written.
-export function legShift(lonA, lonB) {
-    const delta = lonB - lonA;
-    const size = Math.abs(delta);
-    return size > 180 && size < 360 ? (delta > 0 ? -360 : 360) : 0;
-}
-
-function shiftFor(layer, lonA, lonB) {
-    // A great circle IS the short way; there is no long one to opt back into.
-    if (layer.wrap_dateline === false && layer.curve !== "great_circle") return 0;
-    return legShift(lonA, lonB);
 }
 
 const mercY = (lat) => Math.log(Math.tan(Math.PI / 4
@@ -130,9 +117,12 @@ function statedParts(layer, coordinateBuffers) {
 export function lineRuns(layer, coordinateBuffers) {
     const runs = [];
     for (const { part, firstLeg } of statedParts(layer, coordinateBuffers)) {
-        let crosses = false;
+        // On a map that wraps elsewhere than the dateline, or not at all, every line is
+        // placed: the edge it may lie over is that map's (src/world.js).
+        const placed = layer.wrap_lon != null;
+        let crosses = placed;
         for (let i = 1; i < part.length && !crosses; i++) {
-            crosses = shiftFor(layer, part[i - 1][1], part[i][1]) !== 0;
+            crosses = legShift(part[i - 1][1], part[i][1]) !== 0;
         }
         if (!crosses && !layer.curve) {
             runs.push({ coords: part, legs: null, firstLeg });
@@ -143,7 +133,7 @@ export function lineRuns(layer, coordinateBuffers) {
         const shifts = new Set([0]);
         let shift = 0;
         for (let i = 1; i < part.length; i++) {
-            shift += shiftFor(layer, part[i - 1][1], part[i][1]);
+            shift += legShift(part[i - 1][1], part[i][1]);
             shifts.add(shift);
             const from = coords[coords.length - 1];
             const to = [part[i][0], part[i][1] + shift];
@@ -160,10 +150,21 @@ export function lineRuns(layer, coordinateBuffers) {
         // The copy whose middle lies in the primary world leads: a label anchors
         // on the first of equals, and that is the one in view.
         const middle = coords[Math.floor((coords.length - 1) / 2)][1];
-        const copies = [...shifts].sort((p, q) =>
-            Math.abs(middle - p) - Math.abs(middle - q));
+        let copies = [...shifts].map(s => 0 - s);
+        let centre = 0;
+        if (placed) {
+            const west = worldWest(layer.wrap_lon);
+            let min = Infinity, max = -Infinity;
+            for (const [, lon] of coords) {
+                if (lon < min) min = lon;
+                if (lon > max) max = lon;
+            }
+            copies = worldShifts(min, max, west);
+            centre = west + 180;
+        }
+        copies.sort((p, q) => Math.abs(middle + p - centre) - Math.abs(middle + q - centre));
         for (const s of copies) {
-            runs.push({ coords: s ? coords.map(c => [c[0], c[1] - s]) : coords, legs, firstLeg });
+            runs.push({ coords: s ? coords.map(c => [c[0], c[1] + s]) : coords, legs, firstLeg });
         }
     }
     return runs;
@@ -194,15 +195,21 @@ const round6 = (v) => Math.floor(v * 1e6 + 0.5) / 1e6;
 // The box a line layer's drawn path fills, over disjoint runs of stated [lat, lon]
 // pairs: [[minLat, minLon], [maxLat, maxLon]], or null. A path over the dateline
 // takes its eastward copy, so Tokyo -> Los Angeles is [139, 242] and a fit frames
-// the Pacific, not the world. Curves are sampled, and rounded to 1e-6 so Python's
+// the Pacific, not the world; a layer with `wrap_lon` starts each path inside its map's
+// world instead. Curves are sampled, and rounded to 1e-6 so Python's
 // arithmetic (_linepath.py line_bounds) lands on the same number.
 export function lineBounds(layer, runs) {
     let minLat = Infinity, minLon = Infinity, maxLat = -Infinity, maxLon = -Infinity;
     for (const run of runs) {
         let shift = 0;
         const shifts = run.map((p, i) =>
-            (shift += i ? shiftFor(layer, run[i - 1][1], p[1]) : 0));
-        const low = shifts.reduce((a, b) => Math.min(a, b), 0);
+            (shift += i ? legShift(run[i - 1][1], p[1]) : 0));
+        let low = shifts.reduce((a, b) => Math.min(a, b), 0);
+        if (layer.wrap_lon != null && run.length) {
+            const lons = run.map((p, i) => p[1] + (shifts[i] - low));
+            low -= worldShift(lons.reduce((a, b) => Math.min(a, b)),
+                              lons.reduce((a, b) => Math.max(a, b)), worldWest(layer.wrap_lon));
+        }
         const path = run.map((p, i) => [p[0], p[1] + (shifts[i] - low)]);
         const take = ([lat, lon], exact) => {
             const la = exact ? lat : round6(lat), lo = exact ? lon : round6(lon);

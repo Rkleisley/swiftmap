@@ -9,6 +9,7 @@ from ._update import record_added_with
 from ._grouping import is_column
 from ._grouping import build_group_specs, resolve_feature_label
 from ._packed import group_features, pack_geometry, subset_columns
+from ._world import world_fields
 from .._warnings import warn, EmptyLayerWarning
 import numpy as np
 
@@ -198,7 +199,8 @@ def add_polygon(
         # JSON in the config (25 tracks of 200k vertices once made every sidebar
         # toggle serialise ~187 MB). Holes and multipolygon parts keep their ring
         # tables per feature, so the renderer slices them back out.
-        coords_b, offsets_b, rings, bounds = pack_geometry("polygon", polygons_coords, indices)
+        coords_b, offsets_b, rings, bounds = pack_geometry(
+            "polygon", polygons_coords, indices, world_fields(self))
         self._set_layer_buffer(layer_id, coords_b)
         self._set_layer_buffer(f"{layer_id}::offsets", offsets_b)
         if colors_u8 is not None:
@@ -213,6 +215,7 @@ def add_polygon(
             "group_multi_select": group_multi_select,
             "visible": True,
             "feature_count": len(indices),
+            **world_fields(self),
             **({"rings": rings} if rings else {}),
             "bounds": bounds,
             # Recorded for update_layer(data=...); see add_line. A literal name is

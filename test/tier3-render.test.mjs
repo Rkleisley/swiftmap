@@ -3548,7 +3548,7 @@ async function mountMap(page, id, state) {
         const model = m.createHostStub({
             layers: given.layers, group_configs: {}, coordinate_buffers: buffers,
             center: given.center, zoom: given.zoom, crs: "EPSG:3857",
-            auto_sync: true, sync_trigger: 0, show_logo: false,
+            auto_sync: true, sync_trigger: 0, show_logo: false, ...given.state,
         }, { comm: null });
         window[elId] = model;
         await m.default.render({ model, el });
@@ -3627,5 +3627,39 @@ suite("a map taller than the world still draws its points where they are", async
         assert.notEqual(Buffer.compare(middle, below), 0, "the point is at the map's centre");
         assert.equal(Buffer.compare(above, below), 0, "and nowhere above it");
         assert.deepEqual(errors, []);
+    });
+});
+
+suite("one world, cut at the prime meridian: a line over the edge shows at both sides, and nothing beyond", async () => {
+    await withPage(async (page, errors) => {
+        const warnings = [];
+        page.on("console", m => { if (m.text().includes("[SwiftMap]")) warnings.push(m.text()); });
+        // Zoom 0 on a 600 px map: the world, 0 to 360, is the middle 256 px (172..428).
+        await mountMap(page, "world", {
+            layers: [{ id: "ln", type: "polyline", name: "Ln", layer_group: "L", wrap_lon: 0,
+                       visible: true, color: "#ff0000", weight: 4, opacity: 1, properties: {} }],
+            coords: { ln: [0, -40, 0, 40] }, center: [0, -180], zoom: 0,
+            state: { wrap_lon: 0, no_wrap: true },
+        });
+        const box = await page.locator("#world .leaflet-container").boundingBox();
+        const y = box.y + box.height / 2;
+        const at = (x) => page.screenshot({ clip: { x: box.x + x - 2, y: y - 1, width: 4, height: 2 } });
+        const same = (a, b) => Buffer.compare(a, b) === 0;
+        const bare = await at(300);
+        assert.ok(!same(await at(185), bare), "0 to 40, at the left edge");
+        assert.ok(!same(await at(415), bare), "-40 to 0, at the right edge");
+        assert.ok(same(await at(160), bare), "nothing left of the world");
+        assert.ok(same(await at(440), bare), "nothing right of the world");
+
+        const click = async (x) => {
+            await page.evaluate(() => window.world.set("clicked_layer_id", null));
+            await page.mouse.click(box.x + x, y);
+            await page.waitForTimeout(400);
+            return page.evaluate(() => window.world.get("clicked_layer_id"));
+        };
+        assert.equal(await click(185), "ln");
+        assert.equal(await click(415), "ln");
+        assert.notEqual(await click(160), "ln", "the hidden end does not answer");
+        assert.deepEqual([errors, warnings], [[], []]);
     });
 });

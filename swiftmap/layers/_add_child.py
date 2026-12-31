@@ -59,8 +59,8 @@ _SUB_LAYER_ATTRS = (
     # Line decoration flags; a merged member keeps its own arrows and pattern.
     "arrows", "arrow_spacing_px", "arrow_spacing_m", "arrow_color", "arrow_style",
     "dash",
-    # The drawn path of a line: its curve, and whether it may cross the dateline.
-    "curve", "bend", "wrap_dateline",
+    # Where a line or area is drawn: its curve, and the longitude its map wraps at.
+    "curve", "bend", "wrap_lon",
     # Clustering flags; a merged member keeps its own rendering path.
     "cluster", "cluster_radius", "cluster_max_zoom",
     # The add-time options record update_layer(data=...) re-applies.

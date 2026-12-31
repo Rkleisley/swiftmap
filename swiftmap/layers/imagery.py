@@ -10,6 +10,7 @@ from typing import Optional, Union
 import numpy as np
 
 from ._batching import batched
+from ._world import box_into_world
 from .._png import encode_png
 from .._warnings import warn
 
@@ -173,7 +174,7 @@ def add_imagery(
         "visible": visible,
         "opacity": float(opacity),
         "image_format": "image/png",
-        "bounds": [[south, west], [north, east]],
+        "bounds": box_into_world(self, [[south, west], [north, east]]),
         **kwargs
     })
     return self

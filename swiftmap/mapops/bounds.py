@@ -4,6 +4,8 @@ that follows the data until the first explicit view statement disarms it.
 """
 from typing import Any, List, Optional
 
+from .._warnings import warn
+
 
 def bounds_of(self, target: Any = None, **criteria) -> Optional[List[List[float]]]:
     """
@@ -161,3 +163,9 @@ def _auto_fit_extend(self, config: Any) -> None:
     self._request_fit([[self._auto_fit_bounds[0][0], self._auto_fit_bounds[0][1]],
                        [self._auto_fit_bounds[1][0], self._auto_fit_bounds[1][1]]],
                       max_zoom=15, padding=30)
+
+
+def _wrap_changed(self, change: Any) -> None:
+    """`wrap_lon` and `no_wrap` place layers as they are added, and a view as it opens."""
+    warn(f"Map: {change['name']} was changed on an existing map. Layers already added, and "
+         f"a map already on screen, keep the old value: pass it to Map() instead.")

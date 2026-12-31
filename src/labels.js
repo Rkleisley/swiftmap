@@ -7,6 +7,7 @@
 
 import { isLayerEffectiveVisible } from "./patch.js";
 import { vectorCoords, lineParts } from "./linepath.js";
+import { intoWorld, outerBounds, outerRings, worldWest } from "./world.js";
 import { windowFor, featureInWindow, effectiveDuration, timesFor } from "./timecontrol.js";
 import { isPacked, expandPacked, featureMask } from "./packed.js";
 
@@ -97,7 +98,16 @@ export function collectLabels(layers, buffers, groupConfigs, timeState = null) {
                 const mid = longest[Math.floor((longest.length - 1) / 2)];
                 out.push({ lat: mid[0], lng: mid[1],
                            text: String(layer.label), center: false });
-            } else if (layer.bounds) {
+            } else if (layer.wrap_lon != null && layer.type === "polygon") {
+                // The middle of the shape as this map places it, which for one lying
+                // over the edge may itself be across it.
+                const box = outerBounds(outerRings(vectorCoords(layer, buffers || {}) || [],
+                                                   layer.rings), layer.wrap_lon);
+                if (!box) continue;
+                out.push({ lat: (box[0][0] + box[1][0]) / 2,
+                           lng: intoWorld((box[0][1] + box[1][1]) / 2, worldWest(layer.wrap_lon)),
+                           text: String(layer.label), center: true });
+            } else if (layer.bounds && layer.wrap_lon == null) {
                 const [[aLat, aLon], [bLat, bLon]] = layer.bounds;
                 out.push({ lat: (aLat + bLat) / 2, lng: (aLon + bLon) / 2,
                            text: String(layer.label), center: true });

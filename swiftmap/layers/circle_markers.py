@@ -2,6 +2,7 @@ import numpy as np
 from typing import Optional, Any
 from ..parsers import parse_points
 from ..parsers.sources._tabular import missing_geometry_hint
+from ._world import into_world
 from ._display import extract_display_config
 from ._style import pop_style_options, pop_data_options, resolve_styles
 from .._colormaps import (data_driven_colors, data_driven_radii, data_driven_legend,
@@ -145,6 +146,7 @@ def add_circle_markers(
         # on the map -- the same reason nothing else in this path raises.
         warn(f"add_circle_markers could not read the supplied data. {exc} No layer was added.")
         return self
+    lons = into_world(self, lons)
     num_points = len(lats)
     if num_points == 0:
         warn(

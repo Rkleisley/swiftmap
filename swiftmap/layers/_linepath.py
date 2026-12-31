@@ -14,6 +14,7 @@ import numpy as np
 
 from .._warnings import warn
 from ..parsers.sources._tabular import iter_row_dicts
+from ._world import run_shift, short_way, world_west
 
 DEFAULT_BEND = 0.2
 _MAX_LAT = 89.5
@@ -199,7 +200,8 @@ def line_bounds(config: Any, coords: np.ndarray,
     `lengths` the vertex count of each disjoint run in it.
 
     A path over the dateline takes its eastward copy, so its box may pass 180: Tokyo to
-    Los Angeles is [139, 242], and a fit frames the Pacific rather than the world.
+    Los Angeles is [139, 242], and a fit frames the Pacific rather than the world. A
+    layer with `wrap_lon` starts each path inside its map's world instead (_world.py).
     """
     coords = np.asarray(coords, dtype=np.float64).reshape(-1, 2)
     if not len(coords):
@@ -207,21 +209,22 @@ def line_bounds(config: Any, coords: np.ndarray,
     lats, lons = coords[:, 0], coords[:, 1]
     curve = config.get("curve")
     lo_lat, hi_lat, lo_lon, hi_lon = lats.min(), lats.max(), lons.min(), lons.max()
-    crosses = hi_lon - lo_lon > 180 and (curve == "great_circle"
-                                         or config.get("wrap_dateline") is not False)
-    if crosses or curve:
+    crosses = hi_lon - lo_lon > 180
+    wrap_lon = config.get("wrap_lon")
+    if crosses or curve or wrap_lon is not None:
         lengths = np.asarray([n for n in lengths if n > 0], dtype=np.int64)
         starts = np.concatenate([[0], np.cumsum(lengths)[:-1]])
         run = np.repeat(np.arange(len(lengths)), lengths)
         leg = np.flatnonzero(run[1:] == run[:-1])      # leg k joins vertex k and k + 1
         shift = np.zeros(len(coords))
         if crosses:
-            delta = lons[leg + 1] - lons[leg]
-            turn = (np.abs(delta) > 180) & (np.abs(delta) < 360)
-            shift[leg + 1] = np.where(turn, -360.0 * np.sign(delta), 0.0)
-            shift = np.cumsum(shift)
-            shift -= shift[starts][run]
+            shift = short_way(lons, run, starts)
             shift -= np.minimum.reduceat(shift, starts)[run]
+        if wrap_lon is not None:
+            placed = lons + shift
+            shift += run_shift(np.minimum.reduceat(placed, starts),
+                               np.maximum.reduceat(placed, starts),
+                               world_west(wrap_lon))[run]
         path = np.column_stack((lats, lons + shift))
         lo_lon, hi_lon = path[:, 1].min(), path[:, 1].max()
         sampled = _curve_samples(config, path[leg], path[leg + 1]) if curve and len(leg) else None

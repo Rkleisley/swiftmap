@@ -43,6 +43,8 @@ import { XYZ, ALIASES as BASEMAP_ALIASES, PRESETS, WMS,
 import { featuresOf, pointPairsOf, linePartsOf, polygonPartsOf, parseWKT,
          POINT_GEOMETRY, LINE_GEOMETRY, POLYGON_GEOMETRY } from "./geo.js";
 import { lineBounds, DEFAULT_BEND } from "./linepath.js";
+import { boxIntoWorld, intoWorld, normalizeWrapLon, outerBounds, outerRings,
+         worldWest } from "./world.js";
 import { POINTS, LINES, AREAS, STYLE_KEYS, normalizeStyle, popStyleOptions,
          resolveStyles, resolveFeatureLabels, resolveFeatureLabel,
          warnOnUndrawnOptions } from "./style.js";
@@ -253,11 +255,8 @@ function endpointInput(data, ends, label) {
         .map(n => [n, kept.map(r => r[n] ?? null)])) };
 }
 
-// `curve` / `bend` as the config carries them -- Python's resolve_curve, verbatim --
-// and wrap_dateline, recorded only when it is switched off.
+// `curve` / `bend` as the config carries them -- Python's resolve_curve, verbatim.
 function linePathOptions(options, label) {
-    const wrap = opt(options, "wrapDateline", "wrap_dateline") === false
-        ? { wrap_dateline: false } : {};
     let curve = opt(options, "curve", "curve") ?? null;
     let bend = opt(options, "bend", "bend") ?? null;
     if (bend !== null) {
@@ -270,7 +269,7 @@ function linePathOptions(options, label) {
         bend = Number.isFinite(value) ? value : DEFAULT_BEND;
     }
     if (curve === null && bend !== null) curve = "bow";
-    if (!curve) return wrap;
+    if (!curve) return {};
     if (curve !== "great_circle" && curve !== "bow") {
         if (curve !== true) {
             console.warn(`swiftmap: ${label}: curve must be 'great_circle' or 'bow' -- got `
@@ -278,12 +277,12 @@ function linePathOptions(options, label) {
         }
         curve = "great_circle";
     }
-    if (curve === "bow") return { curve, bend: bend ?? DEFAULT_BEND, ...wrap };
+    if (curve === "bow") return { curve, bend: bend ?? DEFAULT_BEND };
     if (bend !== null) {
         console.warn(`swiftmap: ${label}: bend applies to curve='bow' only; a great `
             + `circle's shape is fixed by its ends. Ignored.`);
     }
-    return { curve, ...wrap };
+    return { curve };
 }
 
 // Points from the three JS-native shapes: [[lat, lon], ...], a column dict
@@ -349,6 +348,8 @@ export function createMapModel(options = {}) {
         center: opt(options, "center", "center", [36.0, -5.35]),
         zoom: opt(options, "zoom", "zoom", 10),
         crs: opt(options, "crs", "crs", "EPSG:3857"),
+        no_wrap: Boolean(opt(options, "noWrap", "no_wrap", false)),
+        wrap_lon: normalizeWrapLon(opt(options, "wrapLon", "wrap_lon", 180)),
         height: opt(options, "height", "height", ""),
         auto_sync: true, sync_trigger: 0,
         show_logo: false, logo_config: {},
@@ -375,6 +376,13 @@ export function createMapModel(options = {}) {
         autoFitArmed = false;
     }
     let autoFitBounds = null;
+
+    // The wrap_lon a line, polygon or circle carries, and points moved into this map's
+    // longitudes (src/world.js). Nothing at all on an ordinary map.
+    const worldFields = () =>
+        state.no_wrap || state.wrap_lon !== 180 ? { wrap_lon: state.wrap_lon } : {};
+    const pointsIntoWorld = (pairs) => (worldFields().wrap_lon === undefined ? pairs
+        : pairs.map(([lat, lon]) => [lat, intoWorld(lon, worldWest(state.wrap_lon))]));
 
     const nextId = () => `layer_${counter++}`;
 
@@ -653,7 +661,8 @@ export function createMapModel(options = {}) {
     }
 
     function addPointsLayer(type, defaultName, method, data, options) {
-        const { pairs, properties } = normalizePoints(data, options);
+        const { pairs: stated, properties } = normalizePoints(data, options);
+        const pairs = pointsIntoWorld(stated);
         const n = pairs.length;
         // `radius` is its own named option, as in Python, so it must not reach
         // the style pop and land twice.
@@ -832,7 +841,8 @@ export function createMapModel(options = {}) {
     // feats[indices] packed: every feature's coordinates one after another, the
     // n + 1 vertex offsets that split them, the per-feature tables (null when no
     // feature needs one) and the bounds -- Python's pack_geometry, byte for byte.
-    // `path` holds a line layer's curve / bend / wrap_dateline, which its bounds follow.
+    // `path` holds the fields that decide where the features are drawn, which the bounds
+    // follow: a line layer's curve and bend, and `wrap_lon` (src/world.js).
     function packFeatures(type, feats, indices, path) {
         let total = 0;
         for (const i of indices) total += feats[i].pairs.length;
@@ -855,6 +865,9 @@ export function createMapModel(options = {}) {
                 let at = 0;
                 return (table || [pairs.length]).map(n => pairs.slice(at, at += n));
             }));
+        } else if (total && path && path.wrap_lon != null) {
+            bounds = outerBounds(indices.flatMap(i =>
+                outerRings(feats[i].pairs, feats[i].table)), path.wrap_lon);
         } else if (total) {
             let minLat = Infinity, minLon = Infinity, maxLat = -Infinity, maxLon = -Infinity;
             for (let v = 0; v < total; v++) {
@@ -891,7 +904,8 @@ export function createMapModel(options = {}) {
     function addPackedVectors(type, data, options) {
         const method = type === "polyline" ? "addLine" : "addPolygon";
         const defaultName = type === "polyline" ? "Line" : "Polygon";
-        const drawn = type === "polyline" ? linePathOptions(options, method) : {};
+        const drawn = { ...(type === "polyline" ? linePathOptions(options, method) : {}),
+                        ...worldFields() };
         const ends = { named: endColumnsOf(options), guess: Boolean(drawn.curve) };
         const parsed = vectorInput(type, data, method, ends);
         if (!parsed) return model;
@@ -1230,7 +1244,7 @@ export function createMapModel(options = {}) {
                     + "supplied data. No layer was added.");
                 return model;
             }
-            pairs = p;
+            pairs = pointsIntoWorld(p);
             props = properties;
             if (weightCol != null) {
                 weights = heatWeights(properties[weightCol], p.length, weightCol,
@@ -1281,16 +1295,18 @@ export function createMapModel(options = {}) {
         const { explicit, staticStyle } = popStyleOptions(options, "addCircle", "circle");
         const { layerStyle } = resolveStyles(explicit, staticStyle, {}, 1,
             { color: "#3388ff", fill_color: "#3388ff", fill_opacity: 0.2 });
-        const lat = Number(location[0]), lon = Number(location[1]);
+        const [[lat, lon]] = pointsIntoWorld([[Number(location[0]), Number(location[1])]]);
         const dLat = radius / 111320.0;
         const dLon = radius / (111320.0 * Math.max(Math.cos(lat * DEG2RAD), 1e-6));
-        const bounds = [[lat - dLat, lon - dLon], [lat + dLat, lon + dLon]];
+        let bounds = [[lat - dLat, lon - dLon], [lat + dLat, lon + dLon]];
+        const world = worldFields();
+        if (world.wrap_lon !== undefined) bounds = boxIntoWorld(bounds, worldWest(state.wrap_lon));
         const layer = {
             id: nextId(), type: "circle",
             name: options.name || "Circle",
             visible: options.visible !== undefined ? options.visible : true,
             autobind_popup: true, autobind_tooltip: true,
-            location: [lat, lon], radius: Number(radius), bounds,
+            location: [lat, lon], radius: Number(radius), bounds, ...world,
             ...layerStyle,
             properties: options.properties || {},
         };
@@ -2009,15 +2025,20 @@ export function createMapModel(options = {}) {
         } else {
             return layer.bounds || null;
         }
-        if (layer.type === "polyline") {
+        if (layer.type === "polyline" || (isPackedLayer(layer) && layer.wrap_lon != null)) {
             const kept = mask.map((v, i) => i).filter(i => mask[i]);
+            const run = (from, n) => Array.from({ length: n }, (_, i) => {
+                const at = 16 * (from + i);
+                return [raw.getFloat64(at, true), raw.getFloat64(at + 8, true)];
+            });
+            if (layer.type === "polygon") {
+                return outerBounds(ranges.flatMap(([a, b], k) => outerRings(
+                    run(a, b - a), layer.rings && layer.rings[kept[k]])), layer.wrap_lon);
+            }
             return lineBounds(layer, ranges.flatMap(([a, b], k) => {
                 const lengths = (layer.parts && layer.parts[kept[k]]) || [b - a];
                 let v = a;
-                return lengths.map(n => Array.from({ length: n }, () => {
-                    const at = 16 * v++;
-                    return [raw.getFloat64(at, true), raw.getFloat64(at + 8, true)];
-                }));
+                return lengths.map(n => run((v += n) - n, n));
             }));
         }
         let minLat = Infinity, minLon = Infinity, maxLat = -Infinity, maxLon = -Infinity;
@@ -2373,6 +2394,7 @@ export function createMapModel(options = {}) {
             return model;
         }
         let { pairs, properties: props } = parsed;
+        pairs = pointsIntoWorld(pairs);
         if (!pairs.length) {
             console.warn(`swiftmap: updateLayer found no points for '${layer.name}'. Nothing changed.`);
             return model;
@@ -2591,6 +2613,7 @@ export function createMapModel(options = {}) {
             buffers,
             groupConfigs: state.group_configs,
             center: state.center, zoom: state.zoom, crs: state.crs,
+            noWrap: state.no_wrap, wrapLon: state.wrap_lon,
             height: state.height || undefined,
             showLegend: state.show_legend, legendConfig: state.legend_config,
             layersControlConfig: state.layers_control_config,

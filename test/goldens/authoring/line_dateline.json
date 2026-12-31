@@ -6,12 +6,10 @@
   "layer_3::offsets": "AAAAAAMAAAA=",
   "layer_4": "AAAAAAAA8D8AAAAAAGBmQAAAAAAAAABAAAAAAABgZsAAAAAAAAAIQAAAAAAAQGbAAAAAAAAAEEAAAAAAACBmwA==",
   "layer_4::offsets": "AAAAAAQAAAA=",
-  "layer_5": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcA=",
-  "layer_5::offsets": "AAAAAAIAAAA=",
-  "layer_6": "AAAAAAAAAAAAAAAAAIBmwAAAAAAAAAAAAAAAAACAZkA=",
-  "layer_6::offsets": "AAAAAAIAAAA="
+  "layer_5": "AAAAAAAAAAAAAAAAAIBmwAAAAAAAAAAAAAAAAACAZkA=",
+  "layer_5::offsets": "AAAAAAIAAAA="
  },
- "doc": "Straight lines over the dateline: both ways, multi-part, opted out, and a parallel.",
+ "doc": "Straight lines over the dateline: both ways, multi-part, and a parallel.",
  "ops": [
   {
    "buffer": null,
@@ -186,7 +184,7 @@
    }
   },
   {
-   "buffer": "zczMzMzMQUCamZmZmXlhQJqZmZmZ2UBAzczMzMyMXcA=",
+   "buffer": "AAAAAAAAAAAAAAAAAIBmwAAAAAAAAAAAAAAAAACAZkA=",
    "op": {
     "id": "layer_5",
     "op": "buffer"
@@ -196,51 +194,6 @@
    "buffer": "AAAAAAIAAAA=",
    "op": {
     "id": "layer_5::offsets",
-    "op": "buffer"
-   }
-  },
-  {
-   "buffer": null,
-   "op": {
-    "layer": {
-     "autobind_popup": true,
-     "autobind_tooltip": true,
-     "bounds": [
-      [
-       33.7,
-       -118.2
-      ],
-      [
-       35.6,
-       139.8
-      ]
-     ],
-     "color": "#3388ff",
-     "feature_count": 1,
-     "id": "layer_5",
-     "layer_group": "Line Group",
-     "name": "Long way",
-     "opacity": 1.0,
-     "properties": {},
-     "type": "polyline",
-     "visible": true,
-     "weight": 3,
-     "wrap_dateline": false
-    },
-    "op": "add"
-   }
-  },
-  {
-   "buffer": "AAAAAAAAAAAAAAAAAIBmwAAAAAAAAAAAAAAAAACAZkA=",
-   "op": {
-    "id": "layer_6",
-    "op": "buffer"
-   }
-  },
-  {
-   "buffer": "AAAAAAIAAAA=",
-   "op": {
-    "id": "layer_6::offsets",
     "op": "buffer"
    }
   },
@@ -262,7 +215,7 @@
      ],
      "color": "#3388ff",
      "feature_count": 1,
-     "id": "layer_6",
+     "id": "layer_5",
      "layer_group": "Line Group",
      "name": "Equator",
      "opacity": 1.0,
@@ -299,7 +252,7 @@
    ],
    "max_zoom": 15,
    "padding": 30,
-   "seq": 5,
+   "seq": 4,
    "zoom_offset": 0
   },
   "group_configs": {
@@ -417,31 +370,6 @@
     "autobind_tooltip": true,
     "bounds": [
      [
-      33.7,
-      -118.2
-     ],
-     [
-      35.6,
-      139.8
-     ]
-    ],
-    "color": "#3388ff",
-    "feature_count": 1,
-    "id": "layer_5",
-    "layer_group": "Line Group",
-    "name": "Long way",
-    "opacity": 1.0,
-    "properties": {},
-    "type": "polyline",
-    "visible": true,
-    "weight": 3,
-    "wrap_dateline": false
-   },
-   {
-    "autobind_popup": true,
-    "autobind_tooltip": true,
-    "bounds": [
-     [
       0.0,
       -180.0
      ],
@@ -452,7 +380,7 @@
     ],
     "color": "#3388ff",
     "feature_count": 1,
-    "id": "layer_6",
+    "id": "layer_5",
     "layer_group": "Line Group",
     "name": "Equator",
     "opacity": 1.0,
@@ -465,6 +393,7 @@
   "layers_control_config": {},
   "legend_config": {},
   "logo_config": {},
+  "no_wrap": false,
   "scale_config": {},
   "show_click_coordinates": false,
   "show_draw": false,
@@ -474,6 +403,7 @@
   "sync_trigger": 0,
   "time_config": {},
   "time_current": 0.0,
+  "wrap_lon": 180.0,
   "zoom": 10
  }
 }

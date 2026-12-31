@@ -34,12 +34,6 @@ def test_direction_does_not_change_the_frame():
     assert there[0] == pytest.approx(back[0]) and there[1] == pytest.approx(back[1])
 
 
-def test_the_long_way_round_is_still_available():
-    layer = last(Map().add_line([TOKYO, LA], wrap_dateline=False))
-    assert layer["wrap_dateline"] is False
-    assert layer["bounds"] == [[33.7, -118.2], [35.6, 139.8]]
-
-
 @pytest.mark.parametrize("lons", [(-180, 180), (-90, 90), (170, 185, 200)])
 def test_what_does_not_jump_is_left_alone(lons):
     box = last(Map().add_line([[0, lon] for lon in lons]))["bounds"]

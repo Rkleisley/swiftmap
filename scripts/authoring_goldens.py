@@ -819,14 +819,51 @@ def scenario_arc_table():
 
 
 def scenario_line_dateline():
-    """Straight lines over the dateline: both ways, multi-part, opted out, and a parallel."""
+    """Straight lines over the dateline: both ways, multi-part, and a parallel."""
     m = Map(show_logo=False)
     m.add_line([[35.6, 139.8], [21.3, -157.9], [33.7, -118.2]], name="East")
     m.add_line([[10.0, -170.1], [12.0, 175.3], [11.0, -179.2]], name="West")
     m.add_line("MULTILINESTRING ((179 1, -179 2), (-178 3, -177 4))", name="Parts")
-    m.add_line([[35.6, 139.8], [33.7, -118.2]], name="Long way", wrap_dateline=False)
     m.add_line([[0.0, -180.0], [0.0, 180.0]], name="Equator")
     return m
+
+
+def _add_around_the_world(m):
+    """Every kind of layer that is placed, at and over the edges of a world."""
+    pts = {"lat": [35.6, 33.7, 0.0], "lon": [139.8, -118.2, 0.0], "v": [1, 2, 3]}
+    m.add_circle_markers(pts, name="Sites")
+    m.add_markers([[10.5, -30.25], [11.0, 179.5]], name="Pins")
+    m.add_line([[35.6, 139.8], [33.7, -118.2]], name="Pacific")
+    m.add_line([[51.5, -0.1], [48.8, 2.3]], name="Channel")
+    m.add_line([[0.0, -180.0], [0.0, 180.0]], name="Equator")
+    m.add_arc([[40.6, -73.8], [51.5, 0.5]], name="Atlantic")
+    m.add_arc([[-18.1, 178.4], [-13.8, -171.8]], name="Fiji", bend=0.35)
+    m.add_polygon([[10.0, -10.0], [10.0, 10.0], [-10.0, 10.0], [-10.0, -10.0]], name="Gulf")
+    m.add_polygon("MULTIPOLYGON (((170 -20, -170 -20, -170 -10, 170 -10, 170 -20), "
+                  "(178 -16, -178 -16, -178 -14, 178 -14, 178 -16)), "
+                  "((5 5, 6 5, 6 6, 5 5)))", name="Parts")
+    m.add_circle([20.0, -156.0], radius=50000, name="Near")
+    m.add_circle([1.0, 0.1], radius=50000, name="Edge")
+    m.add_heatmap(pts, name="Heat")
+    m.update_layer("Pins", data=[[12.0, -40.0]], append=True)
+    m.update_layer("Channel", data=[[51.5, -0.3], [48.8, 2.5]])
+    m.update_layer("Gulf", data=[[9.0, -9.0], [9.0, 9.0], [-9.0, 9.0]])
+    return m
+
+
+def scenario_wrap_prime_meridian():
+    """A world from 0 to 360, everything placed in it."""
+    return _add_around_the_world(Map(show_logo=False, wrap_lon=0))
+
+
+def scenario_wrap_atlantic():
+    """Any longitude will do, and it may be given a turn out."""
+    return _add_around_the_world(Map(show_logo=False, wrap_lon=330, no_wrap=True))
+
+
+def scenario_no_wrap():
+    """The ordinary world, drawn once."""
+    return _add_around_the_world(Map(show_logo=False, no_wrap=True))
 
 
 def scenario_points_outlined():
@@ -853,6 +890,9 @@ SCENARIOS = [
     scenario_arcs,
     scenario_arc_table,
     scenario_line_dateline,
+    scenario_wrap_prime_meridian,
+    scenario_wrap_atlantic,
+    scenario_no_wrap,
     scenario_points_outlined,
     scenario_basemap_visible,
     scenario_empty_map,

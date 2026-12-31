@@ -62,6 +62,16 @@ whole when panned to the dateline; cutting it at ±180 loses the second. Every w
 drawn segments goes through `lineRuns`, or the time attributes shear. Python repeats the
 geometry only for bounds (`layers/_linepath.py`), rounded to 1e-6 so the goldens can match.
 
+**Where the world is cut belongs to the map, not to a line** (`src/world.js`,
+`layers/_world.py`). `Map(wrap_lon=...)` moves points into the map's longitudes as they are
+added, so every walker of a point buffer needs to know nothing; lines, polygons and circles
+keep their stated vertices and carry `wrap_lon`, and `lineRuns` / `areaParts` place them,
+once per side of the edge they lie over. An ordinary map records none of it, so its goldens
+do not move. `no_wrap` clips panes rather than geometry: cutting a polygon at the edge gives
+earcut collinear points, and the triangle count the time attributes rely on stops holding.
+On the default map a polygon means the numbers it states (a box from -170 to 170 is wide);
+only a map cut elsewhere reads its edges the short way.
+
 **A plain circle marker carries only `color`.** `fillColor`, `fillOpacity` or `weight` on
 the config is what switches a point from glify's disc to the outlined shader
 (`src/pointring.js`), so putting Leaflet's defaults back on it would restyle every map.

@@ -44,6 +44,8 @@ const PROP_KEYS = {
     center: "center",
     zoom: "zoom",
     crs: "crs",
+    noWrap: "no_wrap",
+    wrapLon: "wrap_lon",
     height: "height",
     showLegend: "show_legend",
     legendConfig: "legend_config",
@@ -67,6 +69,7 @@ const DEFAULTS = {
     // A neutral opening view; a map given data and no view auto-fits instead
     // (below), matching Python's Map().
     center: [0, 0], zoom: 2, crs: "EPSG:3857", height: "",
+    no_wrap: false, wrap_lon: 180,
     auto_sync: true, sync_trigger: 0,
     show_logo: false, logo_config: {}, show_legend: false, legend_config: {},
     layers_control_config: {},
