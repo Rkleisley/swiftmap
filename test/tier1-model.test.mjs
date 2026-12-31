@@ -131,6 +131,18 @@ const SCENARIOS = {
     wrap_atlantic: () => aroundTheWorld({ wrapLon: 330, noWrap: true }),
     no_wrap: () => aroundTheWorld({ noWrap: true }),
 
+    wrap_own: () => {
+        const m = createMapModel();
+        const pacific = [[35.6, 139.8], [33.7, -118.2]];
+        m.addLine(pacific, { name: "Whole", wrapLon: 0 });
+        m.addLine(pacific, { name: "Same", wrapLon: 180 });
+        m.addArc(pacific, { name: "Arc", wrapLon: 360 });
+        m.addPolygon([[-20, 170], [-20, -170], [-10, -170], [-10, 170]],
+                     { name: "Zone", wrapLon: -30 });
+        m.updateLayer("Whole", { data: [[34, 140], [33, -120]] });
+        return m;
+    },
+
     points_outlined: () => {
         const m = createMapModel();
         const pts = { lat: [36.01, 36.05], lon: [-5.31, -5.25], v: [1, 2] };

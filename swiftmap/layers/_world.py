@@ -7,23 +7,23 @@ vertices and carry `wrap_lon`; and every layer's bounds say where it is drawn. A
 with neither option goes through none of this.
 """
 import math
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Collection, Dict, List, Optional, Sequence
 
 import numpy as np
 
 from .._warnings import warn
 
 
-def normalize_wrap_lon(value: Any) -> float:
+def normalize_wrap_lon(value: Any, method: str = "Map", fallback: float = 180.0) -> float:
     """Any longitude as the equivalent one in (-180, 180]."""
     try:
-        lon = float(180 if value is None else value)
+        lon = float(fallback if value is None else value)
         if not math.isfinite(lon):
             raise ValueError
     except (TypeError, ValueError):
-        warn(f"Map: wrap_lon must be a longitude in degrees (180 is the dateline, 0 the "
-             f"prime meridian) -- got {value!r}. Using 180.")
-        return 180.0
+        warn(f"{method}: wrap_lon must be a longitude in degrees (180 is the dateline, 0 "
+             f"the prime meridian) -- got {value!r}. Using {fallback:g}.")
+        return fallback
     return lon - 360.0 * math.ceil((lon - 180.0) / 360.0) + 0.0
 
 
@@ -37,12 +37,34 @@ def world_fields(self) -> Dict[str, Any]:
     return {"wrap_lon": self.wrap_lon} if self.no_wrap or self.wrap_lon != 180 else {}
 
 
-def drop_world_options(kwargs: Dict[str, Any], method: str) -> None:
-    """The world is cut once, for the whole map: a layer given its own cut ignores it."""
-    given = [k for k in ("wrap_lon", "no_wrap") if kwargs.pop(k, None) is not None]
+def layer_world_fields(self, wrap_lon: Any, method: str) -> Dict[str, Any]:
+    """
+    `world_fields` for a line or polygon layer given a `wrap_lon` of its own. The layer's
+    wins, with a warning when the two differ: it is cut at a longitude where the map is
+    not, so it can lie apart from what the map placed.
+    """
+    fields = world_fields(self)
+    if wrap_lon is None:
+        return fields
+    own = normalize_wrap_lon(wrap_lon, method, self.wrap_lon)
+    if own == self.wrap_lon:
+        return fields
+    hidden = (" The map has no_wrap, so whatever falls outside its one world is hidden."
+              if self.no_wrap else "")
+    warn(f"{method}: this layer wraps at {own:g} and the map at {self.wrap_lon:g}. The "
+         f"layer keeps its own, so it may not line up with the map's points.{hidden}")
+    return {"wrap_lon": own}
+
+
+def drop_world_options(kwargs: Dict[str, Any], method: str,
+                       own: Collection[str] = ()) -> None:
+    """Warns about, and removes, world options a method does not take (`own` it does)."""
+    given = [k for k in ("wrap_lon", "no_wrap")
+             if k not in own and kwargs.pop(k, None) is not None]
     if given:
-        warn(f"{method}: {' and '.join(given)} belong to the map, not to a layer: pass "
-             f"them to Map(). Ignored.")
+        warn(f"{method} does not take {' or '.join(given)}: pass it to Map(). Ignored."
+             + (" Lines and polygons take a wrap_lon of their own when they are added."
+                if "wrap_lon" in given else ""))
 
 
 def into_world(self, lons: Any) -> Any:

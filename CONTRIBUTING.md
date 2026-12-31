@@ -62,7 +62,7 @@ whole when panned to the dateline; cutting it at ±180 loses the second. Every w
 drawn segments goes through `lineRuns`, or the time attributes shear. Python repeats the
 geometry only for bounds (`layers/_linepath.py`), rounded to 1e-6 so the goldens can match.
 
-**Where the world is cut belongs to the map, not to a line** (`src/world.js`,
+**Where the world is cut is the map's choice, which a line or polygon may override** (`src/world.js`,
 `layers/_world.py`). `Map(wrap_lon=...)` moves points into the map's longitudes as they are
 added, so every walker of a point buffer needs to know nothing; lines, polygons and circles
 keep their stated vertices and carry `wrap_lon`, and `lineRuns` / `areaParts` place them,

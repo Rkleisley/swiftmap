@@ -96,19 +96,52 @@ def test_changing_it_afterwards_says_so():
         m.wrap_lon = 0
 
 
-@pytest.mark.parametrize("add", [
-    lambda m, **k: m.add_line([TOKYO, LA], name="X", **k),
-    lambda m, **k: m.add_arc([TOKYO, LA], name="X", **k),
-    lambda m, **k: m.add_circle_markers([TOKYO, LA], name="X", **k),
-    lambda m, **k: m.add_circle(TOKYO, radius=10, name="X", **k)])
-def test_a_layer_cannot_cut_the_world_for_itself(add):
-    plain = add(Map(wrap_lon=0)).get_layer("X").to_dict()
-    with pytest.warns(SwiftMapWarning, match=r"belong to the map.*pass them to Map\(\)"):
-        m = add(Map(wrap_lon=0), wrap_lon=180, no_wrap=True)
+@pytest.mark.parametrize("map_lon, own, span", [
+    (180, 0, [139.8, 241.8]), (0, 180, [139.8, 241.8]), (180, 100, [-220.2, -118.2])])
+def test_a_lines_own_wrap_lon_wins_and_says_so(map_lon, own, span):
+    for add in ("add_line", "add_arc"):
+        with pytest.warns(SwiftMapWarning, match=f"wraps at {own} and the map at {map_lon}"):
+            m = getattr(Map(wrap_lon=map_lon), add)([TOKYO, LA], name="L", wrap_lon=own)
+        assert m.get_layer("L")["wrap_lon"] == own
+        if add == "add_line":
+            assert lon_span(m, "L") == pytest.approx(span)
+        m.update_layer("L", data=[LA, TOKYO])
+        assert m.get_layer("L")["wrap_lon"] == own
+
+
+def test_a_polygon_can_cross_the_dateline_whole_on_an_ordinary_map():
+    ring = [[-20, 170], [-20, -170], [-10, -170], [-10, 170]]
+    with pytest.warns(SwiftMapWarning, match="wraps at 0 and the map at 180"):
+        m = Map().add_polygon(ring, name="Fiji", wrap_lon=0)
+    assert lon_span(m, "Fiji") == [170, 190]
+
+
+def test_one_world_says_that_the_rest_is_hidden():
+    with pytest.warns(SwiftMapWarning, match="outside its one world is hidden"):
+        Map(no_wrap=True).add_line([TOKYO, LA], wrap_lon=0)
+
+
+def test_the_same_wrap_lon_as_the_map_is_no_news():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", SwiftMapWarning)
+        assert "wrap_lon" not in Map().add_line([TOKYO, LA], name="L", wrap_lon=-180).get_layer("L")
+
+
+def test_an_unreadable_wrap_lon_leaves_the_maps():
+    with pytest.warns(SwiftMapWarning, match="add_line: wrap_lon must be a longitude"):
+        m = Map(wrap_lon=0).add_line([TOKYO, LA], name="L", wrap_lon="x")
+    assert m.get_layer("L")["wrap_lon"] == 0
+
+
+def test_layers_that_cannot_wrap_apart_say_so():
+    plain = Map(wrap_lon=0).add_circle_markers([TOKYO, LA], name="X").get_layer("X").to_dict()
+    with pytest.warns(SwiftMapWarning, match="add_circle_markers does not take wrap_lon"):
+        m = Map(wrap_lon=0).add_circle_markers([TOKYO, LA], name="X", wrap_lon=180)
     assert m.get_layer("X").to_dict() == plain
-    with pytest.warns(SwiftMapWarning, match="belong to the map"):
+    with pytest.warns(SwiftMapWarning, match="add_line does not take no_wrap"):
+        Map().add_line([TOKYO, LA], no_wrap=True)
+    with pytest.warns(SwiftMapWarning, match="update_layer does not take wrap_lon"):
         m.update_layer("X", wrap_lon=180)
-    assert m.get_layer("X").to_dict() == plain
 
 
 def test_a_saved_page_carries_both():

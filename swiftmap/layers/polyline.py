@@ -10,7 +10,7 @@ from ._grouping import is_column
 from ._grouping import build_group_specs, resolve_feature_label
 from ._linepath import endpoint_lines, resolve_curve
 from ._packed import group_features, pack_geometry, subset_columns
-from ._world import world_fields
+from ._world import layer_world_fields
 from .._warnings import warn, EmptyLayerWarning
 import numpy as np
 
@@ -30,6 +30,7 @@ def add_line(
     dash: Any = None,
     curve: Any = None,
     bend: Optional[float] = None,
+    wrap_lon: Optional[float] = None,
     from_lat_col: Optional[str] = None,
     from_lon_col: Optional[str] = None,
     to_lat_col: Optional[str] = None,
@@ -112,6 +113,11 @@ def add_line(
     bend : float, optional
         For `curve='bow'`: the arc's height as a fraction of its length, default 0.2.
         Negative bows the other way. Passing it alone selects `curve='bow'`.
+    wrap_lon : float, optional
+        The longitude this layer wraps at, when it should differ from the map's
+        (`Map(wrap_lon=...)`). The layer's wins and a warning says so. On an ordinary
+        map, 0 draws a line over the dateline once and whole, running past the map's
+        180, instead of once at each side.
     from_lat_col, from_lon_col, to_lat_col, to_lon_col : str, optional
         The four columns of an origin/destination table: one line per row, the other
         columns its properties.
@@ -182,7 +188,7 @@ def add_line(
     data_opts = pop_data_options(kwargs, "add_line", "polyline")
     label = kwargs.pop("label", None)
     path = resolve_curve(curve, bend, "add_line")
-    path.update(world_fields(self))
+    path.update(layer_world_fields(self, wrap_lon, "add_line"))
     ends = {"from_lat_col": from_lat_col, "from_lon_col": from_lon_col,
             "to_lat_col": to_lat_col, "to_lon_col": to_lon_col}
     try:

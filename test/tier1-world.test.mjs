@@ -85,7 +85,8 @@ test("a fit asks for what this map can show", () => {
     };
     assert.deepEqual(lons(139, 242, 0, true), [139, 242]);
     assert.deepEqual(lons(-130, -110, 0, false), [230, 250]);      // stated the usual way
-    assert.deepEqual(lons(-10, 20, 0, false), [350, 380]);          // over the edge
+    assert.deepEqual(lons(-10, 20, 0, false), [-10, 20]);           // over the edge
+    assert.deepEqual(lons(350, 380, 0, false), [350, 380]);
     assert.deepEqual(lons(-10, 20, 0, true), [0, 360]);             // ... of the only world
     assert.deepEqual(lons(-118, 139, 0, false), [0, 360]);
 });

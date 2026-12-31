@@ -3,7 +3,8 @@
 // Map(wrap_lon=180) is the ordinary map, running -180 to 180 with its edge on the
 // dateline. wrap_lon=0 puts the edge on the prime meridian, so the map runs 0 to 360
 // with the Pacific whole in the middle; any longitude will do. Map(no_wrap=True) draws
-// that one world and nothing beside it.
+// that one world and nothing beside it. A line or polygon layer may carry a wrap_lon
+// other than its map's: it is then placed in the world cut there.
 //
 // Points move into the world as they are added (their buffers hold the map's own
 // longitudes), and lines, polygons and circles keep their stated vertices and carry
@@ -13,12 +14,12 @@
 // hold the two together.
 
 // Any longitude as the equivalent one in (-180, 180].
-export function normalizeWrapLon(value) {
-    const lon = typeof value === "string" && !value.trim() ? NaN : Number(value ?? 180);
+export function normalizeWrapLon(value, fallback = 180) {
+    const lon = typeof value === "string" && !value.trim() ? NaN : Number(value ?? fallback);
     if (!Number.isFinite(lon)) {
         console.warn(`swiftmap: wrap_lon must be a longitude in degrees (180 is the `
-            + `dateline, 0 the prime meridian) -- got ${JSON.stringify(value)}. Using 180.`);
-        return 180;
+            + `dateline, 0 the prime meridian) -- got ${JSON.stringify(value)}. Using ${fallback}.`);
+        return fallback;
     }
     const turned = lon - 360 * Math.ceil((lon - 180) / 360);
     return turned === 0 ? 0 : turned;       // never -0
@@ -149,11 +150,13 @@ export function fitIntoWorld(bounds, west, noWrap) {
     if (!(e - w < 360)) return whole;
     if (w < west || w >= west + 360) {
         if (e - w > 180) return whole;
-        const s = worldShift(w, e, west);
+        // Lying over the edge, it is already beside this world: a layer that wraps
+        // elsewhere may be drawn there and nowhere else.
+        const s = w < west && e > west ? 0 : worldShift(w, e, west);
         w += s;
         e += s;
     }
-    return noWrap && e > west + 360 ? whole : [[south, w], [north, e]];
+    return noWrap && (w < west || e > west + 360) ? whole : [[south, w], [north, e]];
 }
 
 // Hides what a map of one world draws beyond its edges: the rest of a tile the edge

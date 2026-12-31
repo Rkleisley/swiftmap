@@ -9,7 +9,7 @@ from ._update import record_added_with
 from ._grouping import is_column
 from ._grouping import build_group_specs, resolve_feature_label
 from ._packed import group_features, pack_geometry, subset_columns
-from ._world import world_fields
+from ._world import layer_world_fields
 from .._warnings import warn, EmptyLayerWarning
 import numpy as np
 
@@ -24,6 +24,7 @@ def add_polygon(
     coord_order: str = "auto",
     geohash_col: Optional[str] = None,
     geohash_base: Optional[int] = None,
+    wrap_lon: Optional[float] = None,
     name: Optional[str] = None,
     layer_group: Optional[str] = None,
     group_multi_select: Optional[bool] = None,
@@ -74,6 +75,11 @@ def add_polygon(
         The Niemeyer base: 16, 32 or 64. Stating it is what makes a Niemeyer
         column parse at all; with it, the column is read as Niemeyer even if
         its strings would also validate as H3.
+    wrap_lon : float, optional
+        The longitude this layer wraps at, when it should differ from the map's
+        (`Map(wrap_lon=...)`). The layer's wins and a warning says so. On an ordinary
+        map, 0 draws a polygon over the dateline once and whole, running past the map's
+        180, instead of as a band the long way round.
     coord_order : {'auto', 'lat_lon', 'lon_lat'}, default 'auto'
         Coordinate pairing convention for raw arrays and delimited strings:
         - 'auto': Range-based heuristic. A first value beyond ±90° can only be a longitude,
@@ -170,6 +176,7 @@ def add_polygon(
         return self
 
     n = len(polygons_coords)
+    world = layer_world_fields(self, wrap_lon, "add_polygon")
     group_specs = build_group_specs(layer_group, props)
     layer_style, feature_styles = resolve_styles(
         explicit_style, static_style, props, n, {"color": "#3388ff", "fill_opacity": 0.2, "weight": 3, "opacity": 1.0})
@@ -200,7 +207,7 @@ def add_polygon(
         # toggle serialise ~187 MB). Holes and multipolygon parts keep their ring
         # tables per feature, so the renderer slices them back out.
         coords_b, offsets_b, rings, bounds = pack_geometry(
-            "polygon", polygons_coords, indices, world_fields(self))
+            "polygon", polygons_coords, indices, world)
         self._set_layer_buffer(layer_id, coords_b)
         self._set_layer_buffer(f"{layer_id}::offsets", offsets_b)
         if colors_u8 is not None:
@@ -215,7 +222,7 @@ def add_polygon(
             "group_multi_select": group_multi_select,
             "visible": True,
             "feature_count": len(indices),
-            **world_fields(self),
+            **world,
             **({"rings": rings} if rings else {}),
             "bounds": bounds,
             # Recorded for update_layer(data=...); see add_line. A literal name is

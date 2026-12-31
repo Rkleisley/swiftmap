@@ -381,6 +381,18 @@ export function createMapModel(options = {}) {
     // longitudes (src/world.js). Nothing at all on an ordinary map.
     const worldFields = () =>
         state.no_wrap || state.wrap_lon !== 180 ? { wrap_lon: state.wrap_lon } : {};
+    // A line or polygon layer's own wrap_lon wins -- Python's layer_world_fields.
+    const layerWorldFields = (options, label) => {
+        const given = opt(options, "wrapLon", "wrap_lon") ?? null;
+        if (given === null) return worldFields();
+        const own = normalizeWrapLon(given, state.wrap_lon);
+        if (own === state.wrap_lon) return worldFields();
+        console.warn(`swiftmap: ${label}: this layer wraps at ${own} and the map at `
+            + `${state.wrap_lon}. The layer keeps its own, so it may not line up with the `
+            + `map's points.` + (state.no_wrap ? " The map has noWrap, so whatever falls "
+            + "outside its one world is hidden." : ""));
+        return { wrap_lon: own };
+    };
     const pointsIntoWorld = (pairs) => (worldFields().wrap_lon === undefined ? pairs
         : pairs.map(([lat, lon]) => [lat, intoWorld(lon, worldWest(state.wrap_lon))]));
 
@@ -905,7 +917,7 @@ export function createMapModel(options = {}) {
         const method = type === "polyline" ? "addLine" : "addPolygon";
         const defaultName = type === "polyline" ? "Line" : "Polygon";
         const drawn = { ...(type === "polyline" ? linePathOptions(options, method) : {}),
-                        ...worldFields() };
+                        ...layerWorldFields(options, method) };
         const ends = { named: endColumnsOf(options), guess: Boolean(drawn.curve) };
         const parsed = vectorInput(type, data, method, ends);
         if (!parsed) return model;

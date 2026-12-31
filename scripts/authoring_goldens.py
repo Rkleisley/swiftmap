@@ -866,6 +866,18 @@ def scenario_no_wrap():
     return _add_around_the_world(Map(show_logo=False, no_wrap=True))
 
 
+def scenario_wrap_own():
+    """Lines and polygons that wrap somewhere other than their map does."""
+    m = Map(show_logo=False)
+    m.add_line([[35.6, 139.8], [33.7, -118.2]], name="Whole", wrap_lon=0)
+    m.add_line([[35.6, 139.8], [33.7, -118.2]], name="Same", wrap_lon=180)
+    m.add_arc([[35.6, 139.8], [33.7, -118.2]], name="Arc", wrap_lon=360)
+    m.add_polygon([[-20.0, 170.0], [-20.0, -170.0], [-10.0, -170.0], [-10.0, 170.0]],
+                  name="Zone", wrap_lon=-30)
+    m.update_layer("Whole", data=[[34.0, 140.0], [33.0, -120.0]])
+    return m
+
+
 def scenario_points_outlined():
     """Hollow, filled and faded points, and which part color_col colours."""
     m = Map(show_logo=False)
@@ -893,6 +905,7 @@ SCENARIOS = [
     scenario_wrap_prime_meridian,
     scenario_wrap_atlantic,
     scenario_no_wrap,
+    scenario_wrap_own,
     scenario_points_outlined,
     scenario_basemap_visible,
     scenario_empty_map,

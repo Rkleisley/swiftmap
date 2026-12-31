@@ -249,7 +249,10 @@ Pass your data with its ordinary longitudes and every layer is placed for you; a
 polygon that lies over the edge is drawn at both sides. A polygon across the dateline is
 read as written on the default map, so a Pacific one belongs on a map with `wrap_lon=0`.
 Images are drawn once, at the eastern side, when they lie over the edge. Both options go
-to `Map(...)`: layers are placed as they are added.
+to `Map(...)`: layers are placed as they are added. `add_line`, `add_arc` and
+`add_polygon` also take a `wrap_lon` of their own, which wins over the map's with a
+warning: `add_line(route, wrap_lon=0)` draws a Pacific route once and whole on an ordinary
+map, running past its 180.
 
 **Style from your data, row by row.** A `style` property or column is applied per
 feature, so one DataFrame can carry its own appearance:

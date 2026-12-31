@@ -196,6 +196,9 @@ m = Map(wrap_lon=0, no_wrap=True)     # both
 - Use `wrap_lon=0` for Pacific data, above all polygons that cross the dateline: on the
   default map those are read as written and come out as a band round the world.
 - Pass ordinary longitudes (-180 to 180) whatever `wrap_lon` is. Never add 360 yourself.
+- `add_line`, `add_arc` and `add_polygon` take their own `wrap_lon=`, which overrides the
+  map's and warns. Prefer the map's; use this only when one layer must differ, since the
+  layer may then not meet the map's points.
 - `bounds_of` answers in the map's own longitudes: LA is at 241.8 on `Map(wrap_lon=0)`.
 
 ## Popups, tooltips, labels
