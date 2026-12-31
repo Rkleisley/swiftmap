@@ -72,6 +72,7 @@ Three things worth noticing:
   (explicit `center=`/`zoom=` at construction, a `fit_bounds()` call, or panning the map
   in the browser), after which it is left alone. Frame something on demand any time with
   `m.fit_bounds(m.bounds_of("Sites"))`.
+- **Zooms are whole levels.** `zoom=5.4` is rounded to 5, with a warning.
 - **Sizing:** `Map(height="500px")` fixes the widget's height, and assigning `m.height`
   resizes a live map. Unset, it fills whatever container it is in.
 
@@ -165,8 +166,8 @@ warning rather than failing the layer.
 ## Basemaps
 
 `add_basemap` resolves, in order: a preset, a WMS registry name, a raw URL, then the
-xyzservices catalogue — ~880 providers, with tolerant lookup (`"CartoDB.DarkMatter"`,
-`"CartoDB DarkMatter"`, and `"cartodb darkmatter"` all land):
+xyzservices catalogue — ~880 providers, with tolerant lookup (`"Esri.WorldImagery"`,
+`"Esri WorldImagery"`, and `"esri worldimagery"` all land):
 
 ```python
 m.add_basemap("Esri.WorldImagery", visible=True)   # catalogue name
@@ -174,6 +175,9 @@ m.add_basemap("USGS Imagery")                      # WMS, from the registry
 m.add_basemap("https://server/wms", wms_layers="0")        # raw WMS endpoint
 m.add_basemap("https://{s}.tile.../{z}/{x}/{y}.png")       # raw XYZ template
 ```
+
+A basemap is added to the sidebar switched off; `visible=True` shows it and switches off
+the one that was showing.
 
 `m.list_basemaps("dark")` searches every accepted name. An unknown name **warns and
 adds nothing** — you never silently get OpenStreetMap when you asked for something
@@ -229,7 +233,8 @@ m.add_circle_markers(df, color="navy", fill_color="white", weight=3)       # rin
 
 **Across the dateline.** A line whose longitudes jump by more than 180° is drawn the
 short way, over the dateline, and meets both of its ends; no shifting or splitting of
-the data is needed. `wrap_dateline=False` draws the numbers as written.
+the data is needed. `wrap_dateline=False` draws the numbers as written. Polygons that
+cross the dateline are not handled yet: split them at ±180° yourself.
 
 **Style from your data, row by row.** A `style` property or column is applied per
 feature, so one DataFrame can carry its own appearance:

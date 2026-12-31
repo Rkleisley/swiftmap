@@ -59,7 +59,9 @@ JS output (state, buffers, and the op stream) byte-identical to what Python's
 colour and size with their legend blocks (`colorCol`, `radiusCol`), WKT strings
 and GeoJSON straight into the builders (`addPolygon("POLYGON ((...))")`, holes
 and multi-parts included; several features pack into one layer, as in Python),
-`addCollection`, `addHeatmap`, `findLayers` / `select` / `hide` / `show` (with
+`addCollection`, `addHeatmap`, `addArc` (great circles, or `bend` for a bow; lines cross
+the dateline the short way unless `wrapDateline: false`), outlined and hollow points
+(`addCircleMarkers(data, { color: "crimson", fillOpacity: 0 })`), `findLayers` / `select` / `hide` / `show` (with
 `{ where: { column: values } }` to pick features inside a layer), `featureAt`,
 `highlight`, `setFeatureStyles`, `updateLayer` (attributes, replace, and the append delta), `makeTimeLayer` / `configureTime`,
 and `addBasemap` over a catalogue generated from the same registry Python

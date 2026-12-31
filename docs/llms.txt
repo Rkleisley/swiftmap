@@ -21,6 +21,18 @@ the wheel is the whole story.
 - JavaScript: `npm install swiftmap-core`
 - Data sources: pandas, polars, geopandas and geostructures all work; none is a dependency.
 
+## What it draws
+
+- Points (`add_circle_markers`, `add_markers`), solid, outlined or hollow; lines
+  (`add_line`) with arrows and dashes; polygons with holes; geodesic circles; heatmaps and
+  H3/geohash cells; georeferenced rasters; ~880 named basemaps, WMS and XYZ tiles.
+- `add_arc` draws great circles or bows between places, from coordinate lists or an
+  origin/destination table. Arcs do not avoid land: give a sea route its waypoints.
+- Lines cross the dateline the short way with no change to the data. Polygons do not yet.
+- Any layer can be coloured, sized, labelled, grouped into sidebar folders and animated
+  over time from its own columns.
+- A saved HTML map can be linked both ways with the page around it: `to_html(bridge=True)`.
+
 ## Agent skills
 
 Official, free (MIT) skills for AI coding agents ship inside both packages:
@@ -30,6 +42,7 @@ Sources: https://github.com/Rkleisley/swiftmap/tree/main/swiftmap/skills
 ## Links
 
 - Docs and live demos: https://rkleisley.github.io/swiftmap/
+- A table and a map linked both ways in one HTML file: https://rkleisley.github.io/swiftmap/linked/
 - Source: https://github.com/Rkleisley/swiftmap
 - PyPI: https://pypi.org/project/swiftmap/
 

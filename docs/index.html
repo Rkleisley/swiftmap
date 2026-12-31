@@ -226,7 +226,7 @@ m.<span class="t-fn">configure_legend</span>(<span class="t-kwa">show</span>=<sp
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/03_styling.ipynb">examples/03_styling.ipynb</a>
-          <span>43.2 KB on the wire</span>
+          <span>43.1 KB on the wire</span>
         </footer>
       </article>
 
@@ -265,7 +265,27 @@ m.<span class="t-fn">configure_legend</span>(<span class="t-kwa">show</span>=<sp
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/03_styling.ipynb">examples/03_styling.ipynb</a>
-          <span>40.7 KB on the wire</span>
+          <span>40.6 KB on the wire</span>
+        </footer>
+      </article>
+
+      <article class="card">
+        <header>
+          <h3>Hollow and ringed points <span class="api">fill_opacity=0</span></h3>
+          <p>A point given only a colour is a solid disc. Add a fill or a <code>weight</code> and it gains an outline, drawn in the same shader pass; <code>fill_opacity=0</code> leaves the ring alone.</p>
+        </header>
+        <div class="map" data-demo="outlined"></div>
+        <div class="code">
+          <button class="copy" type="button">copy</button>
+          <pre><code><span class="t-kwa">m</span> = <span class="t-fn">Map</span>()
+m.<span class="t-fn">add_circle_markers</span>(sensors[sensors.status == <span class="t-str">&quot;Idle&quot;</span>], <span class="t-kwa">name</span>=<span class="t-str">&quot;Idle&quot;</span>,
+                     <span class="t-kwa">color</span>=<span class="t-str">&quot;#4e79a7&quot;</span>, <span class="t-kwa">fill_opacity</span>=<span class="t-num">0</span>, <span class="t-kwa">radius</span>=<span class="t-num">7</span>)       <span class="t-com"># hollow</span>
+m.<span class="t-fn">add_circle_markers</span>(sensors[sensors.status == <span class="t-str">&quot;Fault&quot;</span>], <span class="t-kwa">name</span>=<span class="t-str">&quot;Fault&quot;</span>,
+                     <span class="t-kwa">color</span>=<span class="t-str">&quot;crimson&quot;</span>, <span class="t-kwa">fill_color</span>=<span class="t-str">&quot;white&quot;</span>, <span class="t-kwa">weight</span>=<span class="t-num">3</span>)   <span class="t-com"># ringed</span></code></pre>
+        </div>
+        <footer>
+          <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/03_styling.ipynb">examples/03_styling.ipynb</a>
+          <span>13.1 KB on the wire</span>
         </footer>
       </article>
 
@@ -285,7 +305,7 @@ m.<span class="t-fn">configure_group</span>(<span class="t-str">&quot;Sensors&qu
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/04_sidebar_groups.ipynb">examples/04_sidebar_groups.ipynb</a>
-          <span>61.1 KB on the wire</span>
+          <span>60.0 KB on the wire</span>
         </footer>
       </article>
 
@@ -307,7 +327,7 @@ m.<span class="t-fn">legend_add</span>(<span class="t-str">&quot;Confidence&quot
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/11_legend.ipynb">examples/11_legend.ipynb</a>
-          <span>41.1 KB on the wire</span>
+          <span>41.0 KB on the wire</span>
         </footer>
       </article>
 
@@ -378,6 +398,33 @@ m.<span class="t-fn">add_line</span>(planned, <span class="t-kwa">line_id_col</s
 
       <article class="card">
         <header>
+          <h3>Arcs, straight over the dateline <span class="api">add_arc</span></h3>
+          <p>An origin/destination table draws one great circle per row, and a route that is shorter across the Pacific goes across the Pacific. No shifting or splitting of longitudes. <code>bend=0.2</code> draws a bow instead. Arcs don't avoid land, so give a sea route its waypoints.</p>
+        </header>
+        <div class="map" data-demo="arcs"></div>
+        <div class="code">
+          <button class="copy" type="button">copy</button>
+          <pre><code><span class="t-kwa">flows</span> = pd.<span class="t-fn">DataFrame</span>({
+    <span class="t-str">&quot;from_lat&quot;</span>: [<span class="t-num">35.6</span>, <span class="t-num">35.6</span>, <span class="t-num">35.6</span>, <span class="t-num">1.3</span>], <span class="t-str">&quot;from_lon&quot;</span>: [<span class="t-num">139.8</span>, <span class="t-num">139.8</span>, <span class="t-num">139.8</span>, <span class="t-num">103.8</span>],
+    <span class="t-str">&quot;to_lat&quot;</span>: [<span class="t-num">33.7</span>, <span class="t-num">47.6</span>, -<span class="t-num">33.9</span>, <span class="t-num">21.3</span>], <span class="t-str">&quot;to_lon&quot;</span>: [-<span class="t-num">118.2</span>, -<span class="t-num">122.3</span>, <span class="t-num">151.2</span>, -<span class="t-num">157.9</span>],
+    <span class="t-str">&quot;route&quot;</span>: [<span class="t-str">&quot;Tokyo - Los Angeles&quot;</span>, <span class="t-str">&quot;Tokyo - Seattle&quot;</span>,
+              <span class="t-str">&quot;Tokyo - Sydney&quot;</span>, <span class="t-str">&quot;Singapore - Honolulu&quot;</span>],
+    <span class="t-str">&quot;tonnes&quot;</span>: [<span class="t-num">420</span>, <span class="t-num">180</span>, <span class="t-num">260</span>, <span class="t-num">90</span>],
+})
+<span class="t-kwa">m</span> = <span class="t-fn">Map</span>()
+m.<span class="t-fn">add_arc</span>(flows, <span class="t-kwa">name</span>=<span class="t-str">&quot;Flows&quot;</span>, <span class="t-kwa">color_col</span>=<span class="t-str">&quot;tonnes&quot;</span>, <span class="t-kwa">colormap</span>=<span class="t-str">&quot;plasma&quot;</span>,
+          <span class="t-kwa">weight</span>=<span class="t-num">3</span>, <span class="t-kwa">arrows</span>=<span class="t-str">&quot;end&quot;</span>)
+m.<span class="t-fn">configure_layers_control</span>(<span class="t-kwa">collapsed</span>=<span class="t-kw">True</span>)
+m.<span class="t-fn">configure_legend</span>(<span class="t-kwa">show</span>=<span class="t-kw">True</span>, <span class="t-kwa">title</span>=<span class="t-str">&quot;Tonnes&quot;</span>)</code></pre>
+        </div>
+        <footer>
+          <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/03_styling.ipynb">examples/03_styling.ipynb</a>
+          <span>2.5 KB on the wire</span>
+        </footer>
+      </article>
+
+      <article class="card">
+        <header>
           <h3>Areas, labelled and popped up <span class="api">add_polygon</span></h3>
           <p>Interior holes and MultiPolygons render correctly. <code>label=</code> takes a column name and chips every shape with its own value.</p>
         </header>
@@ -392,7 +439,7 @@ m.<span class="t-fn">add_circle_markers</span>(sensors, <span class="t-kwa">name
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/02_data_sources.ipynb">examples/02_data_sources.ipynb</a>
-          <span>39.9 KB on the wire</span>
+          <span>39.8 KB on the wire</span>
         </footer>
       </article>
 
@@ -416,7 +463,7 @@ m.<span class="t-fn">add_collection</span>(survey, <span class="t-kwa">name</spa
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/02_data_sources.ipynb">examples/02_data_sources.ipynb</a>
-          <span>3.0 KB on the wire</span>
+          <span>2.9 KB on the wire</span>
         </footer>
       </article>
 
@@ -533,7 +580,7 @@ m.<span class="t-kwa">drawings</span> = [{<span class="t-str">&quot;type&quot;</
         </div>
         <footer>
           <a href="https://github.com/Rkleisley/swiftmap/blob/main/examples/12_draw_aoi.ipynb">examples/12_draw_aoi.ipynb</a>
-          <span>40.9 KB on the wire</span>
+          <span>40.8 KB on the wire</span>
         </footer>
       </article>
 
@@ -577,14 +624,14 @@ m.<span class="t-fn">add_circle_markers</span>(sensors, <span class="t-kwa">name
       <article class="card">
         <header>
           <h3>~880 basemaps, callable by name <span class="api">add_basemap</span></h3>
-          <p>Any xyzservices catalogue name, a WMS endpoint, or a raw <code>{z}/{x}/{y}</code> template. Open the sidebar and switch between them.</p>
+          <p>Any xyzservices catalogue name, a WMS endpoint, or a raw <code>{z}/{x}/{y}</code> template. <code>visible=True</code> shows one in place of the default. Open the sidebar and switch between them.</p>
         </header>
         <div class="map" data-demo="basemaps"></div>
         <div class="code">
           <button class="copy" type="button">copy</button>
           <pre><code><span class="t-kwa">m</span> = <span class="t-fn">Map</span>()
-m.<span class="t-fn">add_basemap</span>(<span class="t-str">&quot;Esri.WorldImagery&quot;</span>)
-m.<span class="t-fn">add_basemap</span>(<span class="t-str">&quot;CartoDB.DarkMatter&quot;</span>)
+m.<span class="t-fn">add_basemap</span>(<span class="t-str">&quot;Esri.WorldImagery&quot;</span>, <span class="t-kwa">visible</span>=<span class="t-kw">True</span>)   <span class="t-com"># shown; the rest wait their turn</span>
+m.<span class="t-fn">add_basemap</span>(<span class="t-str">&quot;OpenTopoMap&quot;</span>)
 m.<span class="t-fn">add_circle_markers</span>(sensors, <span class="t-kwa">name</span>=<span class="t-str">&quot;Sensors&quot;</span>, <span class="t-kwa">color</span>=<span class="t-str">&quot;#ffcc00&quot;</span>, <span class="t-kwa">radius</span>=<span class="t-num">5</span>)</code></pre>
         </div>
         <footer>
@@ -698,6 +745,13 @@ m.<span class="t-fn">add_circle_markers</span>(sensors.<span class="t-fn">head</
           <p>Fourteen notebooks that are the long-form version of the gallery above, and the smoke test that runs on every change. Anywhere anywidget runs: JupyterLab, Notebook, VS Code.</p>
           <div class="files">examples/*.ipynb</div>
           <a class="go" href="https://github.com/Rkleisley/swiftmap/tree/main/examples">open on GitHub &rarr;</a>
+        </div>
+
+        <div class="app">
+          <h3><span class="dot"></span>Plain HTML</h3>
+          <p>A table and a map linked both ways in one saved file, with no server: tick rows to filter the map, click the map to find the row. The page drives the map with the same <code>select</code> you know from Python.</p>
+          <div class="files">examples/html/linked_table.py</div>
+          <a class="go" href="linked/">open it live &rarr;</a>
         </div>
     </div>
   </div>
@@ -833,7 +887,7 @@ m.<span class="t-fn">add_circle_markers</span>(sensors.<span class="t-fn">head</
     <span><a href="https://github.com/Rkleisley/swiftmap">github.com/Rkleisley/swiftmap</a></span>
     <span><a href="https://github.com/Rkleisley/swiftmap/blob/main/README.md">Documentation</a></span>
     <span><a href="https://pypi.org/project/swiftmap/">PyPI</a></span>
-    <span class="built">generated 2026-12-08 &middot; scripts/build_demos.py</span>
+    <span class="built">generated 2026-12-31 &middot; scripts/build_demos.py</span>
   </div>
 </footer>
 

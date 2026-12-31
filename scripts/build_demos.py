@@ -18,6 +18,7 @@ checklist next to `npm run build`.
     docs/assets/swiftmap.css   its stylesheet, likewise
     docs/assets/site.css       the page's own chrome (scripts/demo_assets/)
     docs/assets/gallery.js     the host driver          (scripts/demo_assets/)
+    docs/linked/index.html     examples/html/linked_table.py's output, as it writes it
     docs/data/<slug>/map.json  one map's composed state, buffers left out
     docs/data/<slug>/b<i>.bin  its coordinate/colour/time buffers, raw
 
@@ -39,7 +40,9 @@ import html
 import io
 import json
 import keyword
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import tokenize
@@ -198,6 +201,20 @@ m.configure_legend(show=True, title="Reading band")
 ''',
     ),
     dict(
+        slug="outlined", title="Hollow and ringed points", api="fill_opacity=0",
+        blurb="A point given only a colour is a solid disc. Add a fill or a "
+              "<code>weight</code> and it gains an outline, drawn in the same shader "
+              "pass; <code>fill_opacity=0</code> leaves the ring alone.",
+        nb="03_styling.ipynb",
+        code='''\
+m = Map()
+m.add_circle_markers(sensors[sensors.status == "Idle"], name="Idle",
+                     color="#4e79a7", fill_opacity=0, radius=7)       # hollow
+m.add_circle_markers(sensors[sensors.status == "Fault"], name="Fault",
+                     color="crimson", fill_color="white", weight=3)   # ringed
+''',
+    ),
+    dict(
         slug="sidebar", title="A sidebar built from your columns", api="layer_group",
         blurb="A list of column names becomes a folder tree: region, then status, "
               "then a layer per station. Toggling a folder costs about a hundred "
@@ -278,6 +295,28 @@ m.add_line(sailed, line_id_col="vessel", order_col="timestamp",
 m.add_line(planned, line_id_col="vessel", order_col="timestamp",
            name="Vessel C (planned)", color="#59a14f", weight=3,
            dash="8 6", arrows="end")
+''',
+    ),
+    dict(
+        slug="arcs", title="Arcs, straight over the dateline", api="add_arc",
+        blurb="An origin/destination table draws one great circle per row, and a route "
+              "that is shorter across the Pacific goes across the Pacific. No shifting "
+              "or splitting of longitudes. <code>bend=0.2</code> draws a bow instead. "
+              "Arcs don't avoid land, so give a sea route its waypoints.",
+        nb="03_styling.ipynb",
+        code='''\
+flows = pd.DataFrame({
+    "from_lat": [35.6, 35.6, 35.6, 1.3], "from_lon": [139.8, 139.8, 139.8, 103.8],
+    "to_lat": [33.7, 47.6, -33.9, 21.3], "to_lon": [-118.2, -122.3, 151.2, -157.9],
+    "route": ["Tokyo - Los Angeles", "Tokyo - Seattle",
+              "Tokyo - Sydney", "Singapore - Honolulu"],
+    "tonnes": [420, 180, 260, 90],
+})
+m = Map()
+m.add_arc(flows, name="Flows", color_col="tonnes", colormap="plasma",
+          weight=3, arrows="end")
+m.configure_layers_control(collapsed=True)
+m.configure_legend(show=True, title="Tonnes")
 ''',
     ),
     dict(
@@ -418,13 +457,14 @@ m.add_circle_markers(sensors, name="Sensors", color_col="reading", radius=7,
     dict(
         slug="basemaps", title="~880 basemaps, callable by name", api="add_basemap",
         blurb="Any xyzservices catalogue name, a WMS endpoint, or a raw "
-              "<code>{z}/{x}/{y}</code> template. Open the sidebar and switch "
+              "<code>{z}/{x}/{y}</code> template. <code>visible=True</code> "
+              "shows one in place of the default. Open the sidebar and switch "
               "between them.",
         nb="04_sidebar_groups.ipynb",
         code='''\
 m = Map()
-m.add_basemap("Esri.WorldImagery")
-m.add_basemap("CartoDB.DarkMatter")
+m.add_basemap("Esri.WorldImagery", visible=True)   # shown; the rest wait their turn
+m.add_basemap("OpenTopoMap")
 m.add_circle_markers(sensors, name="Sensors", color="#ffcc00", radius=5)
 ''',
     ),
@@ -630,6 +670,11 @@ APPS = [
               "above, and the smoke test that runs on every change. Anywhere "
               "anywidget runs: JupyterLab, Notebook, VS Code.",
          href=f"{REPO}/tree/main/examples"),
+    dict(name="Plain HTML", files="examples/html/linked_table.py",
+         body="A table and a map linked both ways in one saved file, with no server: "
+              "tick rows to filter the map, click the map to find the row. The page "
+              "drives the map with the same <code>select</code> you know from Python.",
+         href="linked/", go="open it live"),
 ]
 
 
@@ -898,7 +943,7 @@ def page_html(cards, tiers, hero_bytes, stamp, version):
           <h3><span class="dot"></span>{html.escape(a["name"])}</h3>
           <p>{a["body"]}</p>
           <div class="files">{html.escape(a["files"])}</div>
-          <a class="go" href="{a["href"]}">open on GitHub &rarr;</a>
+          <a class="go" href="{a["href"]}">{a.get("go", "open on GitHub")} &rarr;</a>
         </div>''' for a in APPS)
 
     gallery = "\n".join(card_html(c, s) for c, s in cards)
@@ -1350,7 +1395,6 @@ def main():
         try:
             # The imagery snippet names a file relative to the notebook's cwd;
             # run every card from the scratch directory so it finds it.
-            import os
             os.chdir(scratch)
             m = run(code, ns)
         finally:
@@ -1375,6 +1419,13 @@ def main():
     (out / "vs").mkdir(parents=True, exist_ok=True)
     (out / "vs" / "index.html").write_text(
         vs_page_html(stamp, version()), encoding="utf-8")
+
+    # The linked table is an example script that writes a whole page, so it is run,
+    # not embedded: the site serves the very file the script hands its user.
+    (out / "linked").mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, str(ROOT / "examples" / "html" / "linked_table.py"),
+                    str((out / "linked" / "index.html").resolve())],
+                   check=True, env={**os.environ, "PYTHONPATH": str(ROOT)})
 
     shutil.rmtree(scratch, ignore_errors=True)
 
