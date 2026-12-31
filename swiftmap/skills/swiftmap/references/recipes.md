@@ -31,43 +31,62 @@ print(m.bounds_of("Cities"))
 
 ## 2. Sites and the routes between them
 
-A table of sites plus a table of origin/destination pairs. Build one long-format line
-table (one row per vertex) and add it in **one** call.
+A table of sites plus a table of origin/destination pairs. Join the coordinates onto the
+pairs and add every route in **one** `add_arc` call: one arc per row.
 
 ```python
 import pandas as pd
 from swiftmap import Map
 
 sites = pd.DataFrame({
-    "site": ["Lisbon", "Dakar", "Recife", "Cape Town"],
-    "lat": [38.72, 14.72, -8.05, -33.92],
-    "lon": [-9.14, -17.47, -34.88, 18.42],
+    "site": ["Mumbai", "Guatemala City", "Lisbon", "Tokyo"],
+    "lat": [19.08, 14.63, 38.72, 35.68],
+    "lon": [72.88, -90.51, -9.14, 139.69],
 })
 pairs = pd.DataFrame({"route": ["R1", "R2", "R3"],
-                      "origin": ["Lisbon", "Dakar", "Recife"],
-                      "dest": ["Dakar", "Recife", "Cape Town"]})
+                      "origin": ["Mumbai", "Lisbon", "Tokyo"],
+                      "dest": ["Guatemala City", "Mumbai", "Guatemala City"],
+                      "tonnes": [120, 80, 45]})
 
 pos = sites.set_index("site")
-rows = []
-for r in pairs.itertuples():
-    for order, place in enumerate([r.origin, r.dest]):
-        rows.append({"route": r.route, "order": order,
-                     "lat": pos.at[place, "lat"], "lon": pos.at[place, "lon"]})
-legs = pd.DataFrame(rows)
+pairs["from_lat"] = pairs["origin"].map(pos["lat"])
+pairs["from_lon"] = pairs["origin"].map(pos["lon"])
+pairs["to_lat"] = pairs["dest"].map(pos["lat"])
+pairs["to_lon"] = pairs["dest"].map(pos["lon"])
 
 m = Map(crs="EPSG:3857")
-m.add_line(legs, line_id_col="route", order_col="order", name="Routes",
-           color="#1f77b4", weight=3, arrows=True, popup=False, tooltip=False)
-m.add_circle_markers(sites, name="Sites", color="#d62728", radius=7, label="site")
+m.add_arc(pairs, name="Routes", color_col="tonnes", weight=3, arrows="end",
+          popup_fields=["route", "tonnes"])
+m.add_circle_markers(sites, name="Sites", color="navy", fill_color="white",
+                     weight=3, radius=7, label="site", popup=False, tooltip=False)
 m.save("routes.html")
 
 print([(l.name, l.type, l.visible) for l in m.find_layers(exclude_types=["basemap"])])
-print(m.bounds_of(exclude_types=["basemap"]))
+print(m.bounds_of("Routes"))
 ```
 
-Each pair is drawn as a straight segment between its two points. For routes that should
-curve, or that cross the 180th meridian, check `help(Map.add_line)` in your installed
-version for arc and dateline options before adding intermediate points yourself.
+Arcs are great circles and cross the dateline the short way on their own (Tokyo to
+Guatemala goes over the Pacific). Do not shift longitudes. Pass `bend=0.2` for drawn
+bows instead, so a route and its return do not overlap.
+
+## 2b. A sea route that has to go around land
+
+Arcs know nothing about coastlines. Give a shipping lane its waypoints (straits, canals,
+capes) in order; each leg between them is curved.
+
+```python
+from swiftmap import Map
+
+m = Map()
+m.add_arc([[18.9, 72.8],      # Mumbai
+           [12.6, 43.3],      # Bab-el-Mandeb
+           [29.9, 32.6],      # Suez
+           [36.0, -5.4]],     # Gibraltar
+          name="Mumbai - Gibraltar", color="#1f77b4", weight=3, arrows="end",
+          popup=False, tooltip=False)
+m.save("sea_route.html")
+print(m.bounds_of("Mumbai - Gibraltar"))
+```
 
 ## 3. Regions coloured by a value (choropleth) from GeoJSON
 
@@ -163,7 +182,7 @@ m          # last line of the cell displays the map
 from swiftmap import Map
 
 m = Map()
-m.add_basemap("Esri.WorldImagery")
-m.select("Esri.WorldImagery", scope="Basemaps")
+m.add_basemap("Esri.WorldImagery", visible=True)   # shows it, hides the default
 print([(b.name, b.visible) for b in m.find_layers(group="Basemaps")])
+m.select("Open Street Map", scope="Basemaps")      # switch back to one already added
 ```

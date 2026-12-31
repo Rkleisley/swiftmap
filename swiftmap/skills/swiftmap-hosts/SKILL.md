@@ -199,7 +199,7 @@ export function MapView() {
 ```
 
 - `createMapModel` mirrors Python's `Map` in camelCase (`addCircleMarkers`, `addMarkers`,
-  `addLine`, `addPolygon`, `addCircle`, `addCollection`, `addHeatmap`, `addBasemap`,
+  `addLine`, `addArc`, `addPolygon`, `addCircle`, `addCollection`, `addHeatmap`, `addBasemap`,
   `select`, `hide`, `show`, `highlight`, `setFeatureStyles`, `updateLayer`,
   `makeTimeLayer`, `configureLegend`, ...) and options (`layerGroup`, `colorCol`,
   `fillColor`). Output is held byte-identical to Python by a conformance suite.

@@ -53,8 +53,8 @@ Check in this order:
    `gdf.to_crs(4326)`.
 4. **The data itself.** `df[["lat", "lon"]].describe()`: look for zeros (null island at
    0, 0), sign errors (west longitudes must be negative), or values past +/-90 / +/-180.
-5. Only now consider rendering. Lines that cross the 180th meridian are a known
-   special case; see "Lines go the long way round" below.
+5. Only now consider rendering. For lines across the 180th meridian see "Lines go the
+   long way round" below.
 
 ## Symptom: a layer is missing
 
@@ -74,12 +74,13 @@ print(m.bounds_of("Sites"))     # None means no such layer or no geometry
 ## Symptom: the wrong basemap shows, or two basemaps fight
 
 Basemaps live in the "Basemaps" folder, which is **radio-style**: only one is visible at
-a time, and the map starts with a default one already on. To make one basemap the one
-that shows, select it within that folder. This is unambiguous whatever else is in it:
+a time, and the map starts with a default one already on. `add_basemap(name,
+visible=True)` shows it and hides the previous one; without `visible=True` it is only
+added to the sidebar. To switch to one already added, select it in that folder:
 
 ```python
-m.add_basemap("Esri.WorldImagery")
-m.select("Esri.WorldImagery", scope="Basemaps")
+m.add_basemap("Esri.WorldImagery", visible=True)
+m.select("Esri.WorldImagery", scope="Basemaps")                         # same effect, any time
 print([(b.name, b.visible) for b in m.find_layers(group="Basemaps")])   # confirm
 ```
 
@@ -123,10 +124,18 @@ shown before adding.
 
 ## Symptom: lines go the long way round
 
-A line between two points is drawn along the straight segment between their longitudes,
-so a route from India (lon ~ 77) to Guatemala (lon ~ -90) can cross the map the long way
-instead of over the Pacific. Check the swiftmap release notes and `help(Map.add_line)`
-for dateline options in your installed version before working around it.
+Line and arc legs whose longitudes jump more than 180 degrees are drawn the short way,
+across the 180th meridian (India to Guatemala goes over the Pacific). If a line still
+goes the long way round:
+
+1. Check you did not pass `wrap_dateline=False`.
+2. Check the data was not already shifted or split by hand. Undo that; pass the real
+   longitudes (-180 to 180).
+3. For a route that should follow the globe, use `add_arc` (great circle by default).
+4. If the route must go the long way on purpose, add waypoints along it.
+
+`bounds_of` for such a layer can pass 180 (Tokyo to LA is lon 139.7 to 241.8); that is
+correct. Point markers are not repeated on world copies and polygons are not wrapped.
 
 ## Symptom: a warning on every build
 

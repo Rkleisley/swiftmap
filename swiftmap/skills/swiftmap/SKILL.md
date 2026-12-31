@@ -97,6 +97,7 @@ in anything you hand over. The CRS is fixed at construction.
 | Many points | `add_circle_markers` | `radius` in **pixels**. Default choice for points. `cluster=True` for count badges |
 | Pin icons | `add_markers` | Heavier shader than circles; same inputs |
 | Lines / tracks | `add_line` (= `add_polyline`) | `arrows=True`, `dash="8 4"`, `line_id_col`+`order_col` for long tables |
+| Routes / flows between places | `add_arc` | Great circle by default, `bend=0.2` for a bow; one arc per row of an origin/destination table |
 | Polygons | `add_polygon` (aliases `add_polygons`, `add_shape`, `add_shapes`) | Holes and MultiPolygons work |
 | Geodesic circle | `add_circle(location=[lat, lon], radius=meters)` | `radius` in **meters**, unlike circle markers |
 | Mixed GeoJSON / geostructures | `add_collection` (aliases `add_geojson`, `add_geostructures`) | One layer per geometry kind under one sidebar entry |
@@ -126,14 +127,16 @@ m.configure_layers_control(collapsed=True, position="top-right")
 Style keywords: `color`, `fill_color`, `fill_opacity`, `weight`, `opacity`, `radius`
 (camelCase `fillColor` also works). Not every geometry draws every one:
 
-- **Lines**: `color`, `weight`, `opacity`, `dash`.
+- **Lines** (and arcs): `color`, `weight`, `opacity`, `dash`.
 - **Polygons**: fill from `fill_color` (defaults to `color`) and `fill_opacity`; border
   from `color`, `weight`, `opacity`.
-- **Points** (`add_circle_markers`, `add_markers`): `color` and `radius`. Transparency
-  goes in the colour itself (`"#3388ff80"` or `"rgba(51,136,255,0.5)"`), not in
-  `opacity`/`fill_opacity`. Check `help(Map.add_circle_markers)` for the fill and outline
-  options your installed version draws; options it ignores produce a "does not apply"
-  warning that says what to write instead.
+- **Circle markers**: `radius`, `color` (outline, and fill unless `fill_color` is set),
+  `fill_color`, `fill_opacity`, `weight` (outline width), `opacity`. Only `color=` gives
+  a solid disc. Hollow: `color="crimson", fill_opacity=0`. Ringed:
+  `color="navy", fill_color="white", weight=3`. Alpha in the colour also works.
+- **Pins** (`add_markers`): `color` and `opacity` only.
+- An option a geometry ignores gives a "does not apply" warning that says what to write
+  instead.
 
 Data-driven colour and size (prefer these over computing hex codes yourself):
 
@@ -157,6 +160,30 @@ m.add_markers(df, color_col="status",
   `color` is data, not styling.
 - Precedence: `static_style={...}` > keyword > `style` column > defaults.
 - Misspelled options warn with a suggestion (`colour` -> `color`). Heed those warnings.
+
+## Routes and arcs
+
+```python
+m.add_arc([[35.68, 139.69], [34.05, -118.24]], name="Tokyo - LA", arrows="end")  # great circle
+m.add_arc(od_table, name="Flows", color_col="tonnes", bend=0.2)   # one bow per row
+m.add_arc([[18.9, 72.8], [12.6, 43.3], [29.9, 32.6], [36.0, -5.4]],  # sea route via
+          name="Mumbai - Gibraltar", arrows="end")                    # Bab-el-Mandeb, Suez
+```
+
+- Data: one route `[[lat, lon], ..., [lat, lon]]` (waypoints allowed), a list of routes,
+  or a table with one arc per row. Columns `from_lat`/`from_lon`/`to_lat`/`to_lon` (or
+  `start`/`end`, `origin`/`destination`, `source`/`target`) are found; name others with
+  `from_lat_col=`, `from_lon_col=`, `to_lat_col=`, `to_lon_col=`.
+- `curve="great_circle"` (default) follows the globe; `bend=` (default 0.2 when given)
+  draws a bow left of travel, negative to the right, so a route and its return separate.
+- **Arcs do not avoid land.** A sea route needs waypoints at canals, straits and capes.
+- Takes every `add_line` keyword (`color`, `weight`, `arrows`, `color_col`, popups...).
+
+**The dateline.** Line and arc legs that jump more than 180 degrees of longitude are
+drawn the short way across the 180th meridian. Do not shift or split your data to
+fix this. `wrap_dateline=False` draws a line exactly as written. Bounds of such a layer
+can pass 180 (Tokyo to LA spans lon 139.7 to 241.8); that is expected. Only lines are
+handled: point markers are not repeated on world copies, and polygons are not wrapped.
 
 ## Popups, tooltips, labels
 
@@ -262,12 +289,13 @@ Unknown names warn and add nothing; key-requiring providers warn with the keywor
 expect (`apiKey=`, `accessToken=`).
 
 Basemaps live in the radio-style "Basemaps" folder: one visible at a time, and a default
-is already on. To make the one you added the one that shows, select it, then confirm:
+is already on. `visible=True` shows the new one and hides the one that was showing;
+without it the basemap is only added to the sidebar. Confirm which one is on:
 
 ```python
-m.add_basemap("Esri.WorldImagery")
-m.select("Esri.WorldImagery", scope="Basemaps")
+m.add_basemap("Esri.WorldImagery", visible=True)
 print([(b.name, b.visible) for b in m.find_layers(group="Basemaps")])
+m.select("Open Street Map", scope="Basemaps")      # switch to one already added
 ```
 
 ## Sharing
@@ -301,7 +329,9 @@ html = m.to_html()
    reads them that way. Only raw coordinate lists use `coord_order=`.
 8. Ignoring warnings: swiftmap reports problems as warnings, not exceptions.
 9. Assuming the CRS or the visible basemap: print `m.crs` and the Basemaps folder.
-10. Blaming the browser for misplaced features before checking CRS, axis order and data
+10. Connecting places with `add_line` when `add_arc` exists, or shifting longitudes to
+    dodge the dateline: lines and arcs already cross it the short way.
+11. Blaming the browser for misplaced features before checking CRS, axis order and data
     (swiftmap-troubleshooting has the order).
 
 ## Before you say the map is done

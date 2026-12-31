@@ -60,6 +60,19 @@ m.add_line([[36.00, -5.30], [36.05, -5.25], [36.10, -5.20]], name="Track")
 Without `line_id_col`, a lat/lon table is one line through every row in order. All
 features under one `name` pack into one layer, with row columns kept as properties.
 
+## Arcs (routes between places)
+
+```python
+m.add_arc([[19.08, 72.88], [14.63, -90.51]], name="Mumbai - Guatemala")   # one route
+m.add_arc(od_table, name="Flows")       # from_lat/from_lon/to_lat/to_lon per row
+m.add_arc(od_table2, from_lat_col="o_lat", from_lon_col="o_lon",
+          to_lat_col="d_lat", to_lon_col="d_lon", name="Flows")
+```
+
+Origin/destination columns named `from_*`/`to_*`, `start`/`end`, `origin`/`destination`
+or `source`/`target` are found by name. Waypoints go between the two ends of a route
+list. Other columns become properties.
+
 ## Polygons
 
 ```python
