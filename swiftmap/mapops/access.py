@@ -8,6 +8,7 @@ import numpy as np
 
 from .._infra import LayerConfig
 from .._warnings import warn
+from ..layers._world import drop_world_options
 from ..layers._targeting import find_layers as _find_layers
 from ..layers._packed import row_of
 
@@ -295,6 +296,7 @@ def update_layer(self, identifier: Union[str, Any], name: Optional[str] = None, 
     >>> m.update_layer("Feed", data=new_rows, append=True)   # grow it
     >>> m.update_layer("Feed", data=df, lat_col="y", lon_col="x")
     """
+    drop_world_options(kwargs, "update_layer")
     if data is not None:
         from ..layers._update import PARSER_KEYS, update_layer_data
         parser_kwargs = {k: kwargs.pop(k) for k in PARSER_KEYS if k in kwargs}

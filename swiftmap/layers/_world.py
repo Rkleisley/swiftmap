@@ -37,6 +37,14 @@ def world_fields(self) -> Dict[str, Any]:
     return {"wrap_lon": self.wrap_lon} if self.no_wrap or self.wrap_lon != 180 else {}
 
 
+def drop_world_options(kwargs: Dict[str, Any], method: str) -> None:
+    """The world is cut once, for the whole map: a layer given its own cut ignores it."""
+    given = [k for k in ("wrap_lon", "no_wrap") if kwargs.pop(k, None) is not None]
+    if given:
+        warn(f"{method}: {' and '.join(given)} belong to the map, not to a layer: pass "
+             f"them to Map(). Ignored.")
+
+
 def into_world(self, lons: Any) -> Any:
     """Longitudes as this map shows them: an array for an array, a float for a number."""
     if not world_fields(self):

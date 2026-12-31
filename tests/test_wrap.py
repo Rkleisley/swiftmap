@@ -96,6 +96,21 @@ def test_changing_it_afterwards_says_so():
         m.wrap_lon = 0
 
 
+@pytest.mark.parametrize("add", [
+    lambda m, **k: m.add_line([TOKYO, LA], name="X", **k),
+    lambda m, **k: m.add_arc([TOKYO, LA], name="X", **k),
+    lambda m, **k: m.add_circle_markers([TOKYO, LA], name="X", **k),
+    lambda m, **k: m.add_circle(TOKYO, radius=10, name="X", **k)])
+def test_a_layer_cannot_cut_the_world_for_itself(add):
+    plain = add(Map(wrap_lon=0)).get_layer("X").to_dict()
+    with pytest.warns(SwiftMapWarning, match=r"belong to the map.*pass them to Map\(\)"):
+        m = add(Map(wrap_lon=0), wrap_lon=180, no_wrap=True)
+    assert m.get_layer("X").to_dict() == plain
+    with pytest.warns(SwiftMapWarning, match="belong to the map"):
+        m.update_layer("X", wrap_lon=180)
+    assert m.get_layer("X").to_dict() == plain
+
+
 def test_a_saved_page_carries_both():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

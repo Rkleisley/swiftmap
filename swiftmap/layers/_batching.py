@@ -1,5 +1,7 @@
 import functools
 
+from ._world import drop_world_options
+
 
 def batched(fn):
     """
@@ -12,6 +14,7 @@ def batched(fn):
     """
     @functools.wraps(fn)
     def wrapper(self, *args, **kwargs):
+        drop_world_options(kwargs, fn.__name__)
         with self.batch():
             return fn(self, *args, **kwargs)
     return wrapper
