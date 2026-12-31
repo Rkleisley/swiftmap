@@ -13,9 +13,7 @@
 // --- ISO8601 periods ---------------------------------------------------------------
 // Mirrors is_valid_period() in swiftmap/layers/_time.py; the grammar must not drift.
 import { placePanel } from "./panel.js";
-
-const PERIOD_RE =
-    /^P(?!$)(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?!$)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/;
+import { PERIOD_RE } from "./times.js";
 
 export function parsePeriod(text) {
     const m = PERIOD_RE.exec(text || "");
