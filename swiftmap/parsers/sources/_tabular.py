@@ -30,7 +30,7 @@ from ._utils import (
 # Column-name guesses shared across every tabular source (pandas, polars, and
 # the dict / list-of-dicts parsers in lists_dicts.py).
 LAT_CANDIDATES = ['lat', 'latitude', 'y', 'lat_col']
-LON_CANDIDATES = ['lon', 'longitude', 'x', 'lon_col', 'lng']
+LON_CANDIDATES = ['lon', 'longitude', 'x', 'lon_col', 'lng', 'long']
 LINE_ID_CANDIDATES = ['line_id', 'track_id', 'flight_id', 'route_id', 'group', 'id', 'segment_id']
 LINE_ORDER_CANDIDATES = ['order', 'step', 'timestamp', 'index', 'seq', 'sequence']
 SHAPE_ID_CANDIDATES = ['shape_id', 'polygon_id', 'zone_id', 'group', 'id', 'name']
@@ -38,6 +38,61 @@ SHAPE_ORDER_CANDIDATES = ['order', 'step', 'vertex', 'index', 'seq', 'sequence']
 LINE_COORD_COL_CANDIDATES = ['coords', 'coordinates', 'locations', 'path', 'wkt', 'geometry']
 POLYGON_COORD_COL_CANDIDATES = ['coords', 'coordinates', 'locations', 'wkt', 'geometry', 'shape']
 WKT_COL_CANDIDATES = ['wkt', 'geometry', 'geom', 'shape', 'coords', 'coordinates', 'locations']
+
+
+def _is_column(value: Any) -> bool:
+    """True for a sequence of row values; a string, a mapping or a 0-d array is one value."""
+    if isinstance(value, (str, bytes, dict)):
+        return False
+    if isinstance(value, np.ndarray):
+        return value.ndim > 0
+    return hasattr(value, "__len__") and hasattr(value, "__iter__")
+
+
+def normalize_columns(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """
+    A dict of columns with every column the same length, or None (after a warning) when
+    the lengths disagree and no row can be trusted.
+
+    A single value repeats down the table, as pandas does it: {"lat": [...], "lon": [...],
+    "fleet": "North"}. All single values is one row.
+    """
+    lengths = {k: len(v) for k, v in data.items() if _is_column(v)}
+    if len(set(lengths.values())) > 1:
+        detail = ", ".join(f"{k!r} has {n}" for k, n in lengths.items())
+        warnings.warn(
+            f"[SwiftMap] The columns of the supplied dict have different lengths "
+            f"({detail}), so its rows cannot be lined up. Nothing was parsed.",
+            stacklevel=4,
+        )
+        return None
+    n = next(iter(lengths.values()), 1)
+    # Anything but a list, tuple or array becomes a list: a Series is indexed by label,
+    # and the rows here are read by position.
+    return {k: ([v] * n if k not in lengths
+                else v if isinstance(v, (list, tuple, np.ndarray)) else list(v))
+            for k, v in data.items()}
+
+
+def missing_geometry_hint(data: Any) -> str:
+    """
+    For a "found no geometry" warning over tabular input: the columns that were there and
+    the names that would have been recognised. "" for input that has no columns.
+    """
+    if isinstance(data, dict):
+        cols = [] if isinstance(data.get("type"), str) else list(data)
+    elif isinstance(data, list) and data and isinstance(data[0], dict):
+        cols = list(data[0])
+    else:
+        cols = list(getattr(data, "columns", []))
+    named = [c for c in cols if isinstance(c, str)]
+    if not cols or (find_column_or_key(named, LAT_CANDIDATES)
+                    and find_column_or_key(named, LON_CANDIDATES)):
+        return ""       # the columns were found; their values are the problem
+    shown = ", ".join(repr(c) for c in cols[:12]) + (", ..." if len(cols) > 12 else "")
+    return (f"Its columns are {shown}. Coordinates are read from columns named "
+            f"lat/latitude/y and lon/lng/long/longitude/x (any case); name others with "
+            f"lat_col= and lon_col=. ")
 
 
 def explicit_wkt_column(data: Any, id_col: Optional[str], kind: str) -> Optional[str]:

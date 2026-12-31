@@ -3,11 +3,13 @@ from typing import Optional, List, Dict, Any, Tuple
 from ._utils import (find_column_or_key, _ensure_closed_ring, detect_coord_order,
                      detect_coord_order_multi, apply_coord_order, as_pair_block)
 from ._utils import h3_cell_center
+from .geojson import is_geojson
 from ._tabular import (
     LAT_CANDIDATES,
     LON_CANDIDATES,
     RowsView,
     group_rows_into_paths,
+    normalize_columns,
     explicit_wkt_column,
     find_h3_column,
     _points_from_cells,
@@ -24,7 +26,7 @@ def is_list_of_dicts(data: Any) -> bool:
     return isinstance(data, list) and len(data) > 0 and isinstance(data[0], dict)
 
 def is_dict(data: Any) -> bool:
-    return isinstance(data, dict) and "type" not in data
+    return isinstance(data, dict) and not is_geojson(data)
 
 def is_coordinate_list(data: Any) -> bool:
     if isinstance(data, (list, tuple, np.ndarray)):
@@ -87,24 +89,31 @@ def _h3_fallback_points(data: Any) -> Optional[Tuple]:
 
 
 def parse_dict_points(data: Any, lat_col: Optional[str] = None, lon_col: Optional[str] = None, **kwargs) -> Tuple:
+    empty = (np.array([], dtype=np.float64), np.array([], dtype=np.float64), {})
+    data = normalize_columns(data)
+    if data is None:
+        return empty
     hashed = _hash_points(data, kwargs)
     if hashed is not None:
         return hashed
     actual_lat = lat_col or find_column_or_key(list(data.keys()), LAT_CANDIDATES)
     actual_lon = lon_col or find_column_or_key(list(data.keys()), LON_CANDIDATES)
 
-    if not actual_lat or not actual_lon:
-        return _h3_fallback_points(data) or (
-            np.array([], dtype=np.float64), np.array([], dtype=np.float64), {})
-        
+    if actual_lat not in data or actual_lon not in data:
+        return _h3_fallback_points(data) or empty
+
     lats = np.asarray(data[actual_lat], dtype=np.float64)
     lons = np.asarray(data[actual_lon], dtype=np.float64)
     
+    # A row without a coordinate is dropped with its properties, as a list of records
+    # drops it; kept, its NaN reaches the layer bounds and the fit.
+    keep = ~(np.isnan(lats) | np.isnan(lons))
     props = {}
     for k in data.keys():
         if k not in (actual_lat, actual_lon):
-            props[k] = list(data[k])
-            
+            props[k] = [v for v, kept in zip(data[k], keep) if kept]
+    lats, lons = lats[keep], lons[keep]
+
     return lats, lons, props
 
 
@@ -209,6 +218,10 @@ def _parse_rows(
     into a DataFrame: no copy is made, and pandas is not required for data that is plain
     Python to begin with.
     """
+    if isinstance(data, dict):
+        data = normalize_columns(data)
+        if data is None:
+            return [], {}
     view = RowsView(data)
     cols = view.columns
 

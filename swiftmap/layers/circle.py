@@ -37,8 +37,10 @@ def add_circle(
         - color : str, default '#3388ff' - Circle border stroke color.
         - fill_color : str, default '#3388ff' - Circle interior fill color.
         - fill_opacity : float, default 0.2 - Interior fill opacity (0.0 to 1.0).
-        - popup : bool, default True - Enables popups on click.
-        - tooltip : bool, default True - Enables tooltips on hover.
+        - popup : bool, default True - On by default: a click lists every property.
+          False turns it off, unless popup_fields or popup_template is given.
+        - tooltip : bool, default True - On by default: a hover lists every property.
+          False turns it off, unless tooltip_fields or tooltip_template is given.
         - popup_fields / tooltip_fields : list of str - Property names to display.
           Defaults to every property.
         - popup_names / tooltip_names : list of str - Display labels for those fields,

@@ -7,7 +7,11 @@
 import anywidget
 import traitlets
 import contextlib
+import math
+import numbers
+import sys
 from typing import Optional, List, Dict, Any
+from ._warnings import warn
 from ._infra import LayerConfig, _load_esm, _widget_css_path
 
 # Import layer methods
@@ -35,7 +39,7 @@ from .mapops.legend import (
     _LEGEND_POSITIONS, configure_legend, legend_add, legend_remove,
     legend_clear, legend_html)
 from .mapops.bounds import (
-    bounds_of, fit_bounds, _request_fit, _disarm_auto_fit, _auto_fit_extend)
+    bounds_of, fit_bounds, _request_fit, _view_stated, _view_changed, _auto_fit_extend)
 from .mapops.access import (
     get_layer, find_layers, add_layer, configure_group, remove_layers,
     remove_layer, update_layer, clicked_feature)
@@ -50,6 +54,42 @@ def _layers_from_json(value, widget):
     if not value:
         return []
     return [LayerConfig(**item) if isinstance(item, dict) else item for item in value]
+
+
+class _StatedView:
+    """
+    Tells the map about every assignment, not only the ones that change the value:
+    `m.zoom = 10` states a view even when zoom already held its default 10. Runs at
+    assignment, so the order against fit_bounds() holds inside batch() too.
+
+    In __set__, not set(): traitlets calls set() again when a batch closes, and the
+    browser's write-backs arrive through it; neither is a new statement.
+    """
+    def __set__(self, obj, value):
+        super().__set__(obj, value)
+        obj._view_stated(self.name)
+
+
+class _Center(_StatedView, traitlets.List):
+    pass
+
+
+class _Zoom(_StatedView, traitlets.Int):
+    """A whole zoom level from any real number (numpy's included), rounded as Leaflet does."""
+    def validate(self, obj, value):
+        if (isinstance(value, numbers.Real) and not isinstance(value, (bool, int))
+                and math.isfinite(value)):
+            level = math.floor(value + 0.5)
+            if level != value:
+                # Blame the line that set it, however many traitlets frames are between.
+                depth, frame = 3, sys._getframe(1)
+                while frame.f_back and frame.f_globals.get("__name__", "").split(".")[0] in (
+                        "traitlets", "swiftmap"):
+                    depth, frame = depth + 1, frame.f_back
+                warn(f"zoom takes whole levels; {value} was rounded to {level}.",
+                     stacklevel=depth)
+            value = level
+        return super().validate(obj, value)
 
 
 class Map(anywidget.AnyWidget):
@@ -68,7 +108,8 @@ class Map(anywidget.AnyWidget):
         pan in the browser). With no data it opens on [36.0, -5.35].
     zoom : int, optional
         Initial map zoom level (0 to 22). Setting it disables the auto-fit above;
-        unset with no data it is 10.
+        unset with no data it is 10. The map draws whole levels only: 5.0 is taken as
+        5, and a fraction is rounded to the nearest level with a warning.
     show_legend : bool, default False
         If True, a legend overlay renders on the map, derived from the layers (glyphs
         per geometry, ramps/categories/bins from `color_col`) with `legend_add` /
@@ -167,7 +208,8 @@ class Map(anywidget.AnyWidget):
     bounds_of = bounds_of
     fit_bounds = fit_bounds
     _request_fit = _request_fit
-    _disarm_auto_fit = _disarm_auto_fit
+    _view_stated = _view_stated
+    _view_changed = _view_changed
     _auto_fit_extend = _auto_fit_extend
 
     # Layer access (mapops/access.py)
@@ -196,8 +238,8 @@ class Map(anywidget.AnyWidget):
     configure_time = configure_time
 
     # Synchronized traits
-    center = traitlets.List([36.0, -5.35]).tag(sync=True)
-    zoom = traitlets.Int(10).tag(sync=True)
+    center = _Center([36.0, -5.35]).tag(sync=True)
+    zoom = _Zoom(10).tag(sync=True)
     crs = traitlets.Unicode("EPSG:3857").tag(sync=True)
     layers = traitlets.List([]).tag(
         sync=True,
@@ -298,11 +340,13 @@ class Map(anywidget.AnyWidget):
         # or zoom here, a fit_bounds() call, or a pan echoed back from the browser --
         # so a map builds to the union of its layers, fits once on display, and is
         # then left alone.
-        self._auto_fit_armed = center is None and zoom is None
         self._auto_fit_bounds = None
 
         self.center = center if center is not None else [36.0, -5.35]
         self.zoom = zoom if zoom is not None else 10
+        # After the two assignments above, which count as stating a view.
+        self._auto_fit_armed = center is None and zoom is None
+        self._center_known = center is not None
         self.crs = crs
         self.show_legend = show_legend
         self.show_logo = show_logo
@@ -314,7 +358,7 @@ class Map(anywidget.AnyWidget):
             # The outer ipywidgets element must size too, or a notebook cell
             # collapses around the absolutely-sized container inside it.
             self.layout.height = height
-        self.observe(self._disarm_auto_fit, names=["center", "zoom"])
+        self.observe(self._view_changed, names=["center", "zoom"])
         # The change counter behind swiftmap.streamlit's fingerprint: a host with
         # no comm (Streamlit re-sends args on every rerun) compares it to decide
         # whether anything changed. Trait assignments count here; the in-place

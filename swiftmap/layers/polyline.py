@@ -1,5 +1,6 @@
 from typing import Optional, List, Dict, Any
 from ..parsers import parse_lines
+from ..parsers.sources._tabular import missing_geometry_hint
 from ._display import extract_display_config
 from ._style import pop_style_options, pop_data_options, resolve_styles
 from .._colormaps import data_driven_colors, data_driven_legend
@@ -116,8 +117,10 @@ def add_line(
         - color : str, default '#3388ff' - Hex string or CSS color name for the line.
         - weight : int, default 3 - Line width in pixels.
         - opacity : float, default 1.0 - Line opacity (0.0 to 1.0).
-        - popup : bool, default True - Enables popups on click.
-        - tooltip : bool, default True - Enables tooltips on hover.
+        - popup : bool, default True - On by default: a click lists every property.
+          False turns it off, unless popup_fields or popup_template is given.
+        - tooltip : bool, default True - On by default: a hover lists every property.
+          False turns it off, unless tooltip_fields or tooltip_template is given.
         - popup_fields / tooltip_fields : list of str - Property names to display.
           Defaults to every property.
         - popup_names / tooltip_names : list of str - Display labels for those fields,
@@ -180,7 +183,7 @@ def add_line(
     if not lines_coords:
         warn(
             f"add_line found no line geometry in the supplied {type(data).__name__}. "
-            f"No layer was added.",
+            f"{missing_geometry_hint(data)}No layer was added.",
             EmptyLayerWarning,
         )
         return self

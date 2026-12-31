@@ -2,6 +2,7 @@ import numpy as np
 from typing import Any, Optional
 
 from ..parsers import parse_points
+from ..parsers.sources._tabular import missing_geometry_hint
 from ..parsers.sources._utils import h3_module
 from .._colormaps import COLORMAPS, DEFAULT_COLORMAP, _anchors_of, resolve_colormap
 from ._batching import batched
@@ -217,7 +218,8 @@ def add_heatmap(
             return self
         if len(lats) == 0:
             warn(f"add_heatmap found no point geometry in the supplied "
-                 f"{type(data).__name__}. No layer was added.", EmptyLayerWarning)
+                 f"{type(data).__name__}. {missing_geometry_hint(data)}"
+                 f"No layer was added.", EmptyLayerWarning)
             return self
         if weight_col is not None:
             weights = _weights_or_warn(props.get(weight_col), len(lats), weight_col,
