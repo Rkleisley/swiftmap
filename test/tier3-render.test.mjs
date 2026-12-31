@@ -3510,3 +3510,24 @@ suite("a hollow point draws a ring and leaves its middle clear", async () => {
         assert.deepEqual([errors, warnings], [[], []]);
     });
 });
+
+suite("a map taller than the world still draws its points where they are", async () => {
+    await withPage(async (page, errors) => {
+        // At zoom 0 the world is 256 px tall and this map 300, centred well north:
+        // its top edge is past the 85.05 degrees web mercator stops at. Placing the
+        // canvas by a latitude clamped there drew every point and line 100 px high,
+        // off the basemap and off their own labels.
+        await mountMap(page, "farout", {
+            layers: [{ id: "p", type: "circle_markers", name: "P", layer_group: "L",
+                       visible: true, color: "#ff0000", radius: 20, properties: {} }],
+            coords: { p: [60, 0] }, center: [60, 0], zoom: 0,
+        });
+        const box = await page.locator("#farout .leaflet-container").boundingBox();
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        const clip = (dy) => page.screenshot({ clip: { x: x - 2, y: y + dy - 2, width: 4, height: 4 } });
+        const [middle, above, below] = [await clip(0), await clip(-100), await clip(100)];
+        assert.notEqual(Buffer.compare(middle, below), 0, "the point is at the map's centre");
+        assert.equal(Buffer.compare(above, below), 0, "and nowhere above it");
+        assert.deepEqual(errors, []);
+    });
+});

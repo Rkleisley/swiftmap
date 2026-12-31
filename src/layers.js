@@ -132,10 +132,25 @@ export function attachRings(glPoints, count, styleAt) {
     }
 }
 
+// Where a latitude falls on the map's flat plane, WITHOUT the +/-85.05 degree
+// stop Leaflet's own web mercator projection applies. glify places a whole canvas
+// by the view's top-left corner, and on a map zoomed out until it is taller than
+// the world that corner is past the stop: the clamped answer drew every point and
+// line too high, away from the basemap and the labels. Measured from the pole, since
+// glify's log((1 + sin) / (1 - sin)) runs out of digits a screen or so past it.
+export function unclampedPoint(crs, latlng, zoom) {
+    if (crs !== L.CRS.EPSG3857) return crs.latLngToPoint(latlng, zoom);
+    const { R } = crs.projection;
+    const rad = Math.PI / 180;
+    const fromPole = Math.max((90 - Math.abs(latlng.lat)) * rad, 1e-15);
+    const y = -R * Math.log(Math.tan(fromPole / 2)) * (latlng.lat < 0 ? -1 : 1);
+    return crs.transformation.transform(L.point(R * latlng.lng * rad, y), crs.scale(zoom));
+}
+
 export function setupGlifyProjection(glInstance) {
     if (glInstance && glInstance.layer) {
         glInstance.layer._unclampedProject = function(latlng, zoom) {
-            return this._map.options.crs.latLngToPoint(latlng, zoom);
+            return unclampedPoint(this._map.options.crs, latlng, zoom);
         };
         glInstance.layer.redraw();
     }
