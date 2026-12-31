@@ -48,7 +48,7 @@ export function loadJS(id, url) {
     return promise;
 }
 
-function hexToRgb(hex) {
+function hexToUnitRgb(hex) {
     if (!hex) return null;
     hex = hex.replace(/^#/, '');
     if (hex.length === 3) {
@@ -81,7 +81,7 @@ function cssColorToRgb(value) {
     colorProbe.fillStyle = value;
     if (first !== colorProbe.fillStyle) return null;
 
-    if (first.startsWith("#")) return hexToRgb(first);
+    if (first.startsWith("#")) return hexToUnitRgb(first);
     const match = first.match(/rgba?\(([^)]+)\)/);
     if (!match) return null;
     const parts = match[1].split(",").map(p => parseFloat(p.trim()));
@@ -92,9 +92,9 @@ function cssColorToRgb(value) {
 function parseColorUncached(colorStr, fallbackHex) {
     if (!colorStr) colorStr = fallbackHex;
     return cssColorToRgb(colorStr)
-        || hexToRgb(colorStr)
+        || hexToUnitRgb(colorStr)
         || cssColorToRgb(fallbackHex)
-        || hexToRgb(fallbackHex)
+        || hexToUnitRgb(fallbackHex)
         || { r: 0.2, g: 0.5, b: 1.0 };
 }
 
@@ -105,7 +105,7 @@ export function tryParseColor(colorStr) {
     if (typeof colorStr !== "string" || !colorStr.trim()) return null;
     return cssColorToRgb(colorStr)
         || (/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colorStr.trim())
-            ? hexToRgb(colorStr.trim()) : null);
+            ? hexToUnitRgb(colorStr.trim()) : null);
 }
 
 // Parsed colours by string. The canvas probe costs microseconds a call, and a

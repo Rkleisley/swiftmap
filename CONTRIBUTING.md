@@ -148,6 +148,9 @@ Prefer `npm run build` whenever Node is available. The Python script flattens ev
 into one shared scope rather than preserving module boundaries, so it fails the build if
 two modules declare the same top-level name — a duplicate would otherwise shadow silently.
 Keep that in mind when naming things in `src/`; it is the constraint esbuild removes.
+Circular imports, multi-line imports and `import { a as b }` are fine; namespace imports,
+`export *` and renaming exports are refused. `tests/test_bundle_tool.py` flattens the real
+`src/` on every pytest run, so a clash fails there rather than on the isolated network.
 
 The JS is plain ES modules with real `import`/`export`, bundled by esbuild (`build.mjs`).
 Nothing in `src/` may import from Python or assume anywidget. `src/core.js` mounts a map
