@@ -2505,13 +2505,20 @@ suite("the Streamlit component renders from JSON args and reports events", async
 
         // A CHANGED fingerprint applies Python's change through the React host's
         // props -- the same map, the viewer's pan kept since Python did not move it.
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        // Grab the map 100px below Bravo, not at Bravo: the click above opened its
+        // popup, whose tip ends within a tenth of a pixel of the point. Leaflet does
+        // not pan from a drag that starts on a popup, and which side of that edge the
+        // browser hit-tests differs between Chromium versions.
+        const grab = { x: box.x + box.width / 2, y: box.y + box.height / 2 + 100 };
+        await page.mouse.move(grab.x, grab.y);
         await page.mouse.down();
-        await page.mouse.move(box.x + box.width / 2 + 150, box.y + box.height / 2 + 40, { steps: 8 });
+        await page.mouse.move(grab.x + 150, grab.y + 40, { steps: 8 });
         await page.mouse.up();
-        await page.waitForTimeout(400);
+        // The view is reported once, when the drag's inertia settles.
+        await page.waitForFunction(() => window.__values.some(v => v.center),
+                                   null, { timeout: 5000 })
+            .catch(() => assert.fail("the pan came back as a view event"));
         const panned = (await values()).filter(v => v.center).pop();
-        assert.ok(panned, "the pan came back as a view event");
         const renamed = {
             ...args, fingerprint: args.fingerprint + ":changed",
             state: { ...args.state,
