@@ -68,11 +68,12 @@ m                                     # display in a notebook; m.save("map.html"
 Rules that hold everywhere:
 
 - Every `add_*` returns the map, so calls can chain: `Map().add_markers(df).add_line(track)`.
-- `lat`/`lon` columns are found by name (`latitude`/`longitude`, `lng`, `x`/`y` work).
+- `lat`/`lon` columns are found by name (`latitude`/`longitude`, `lng`, `long`, `x`/`y` work).
   Pass `lat_col=`/`lon_col=` only when names differ.
 - A `Map()` with no `center`/`zoom` fits itself to the data and keeps following new layers
   until someone states a view (`center=`/`zoom=`, `fit_bounds()`, or the user pans).
 - `height="500px"` fixes the height; unset it fills its container.
+- Zoom is a whole level. A fraction is rounded with a warning; a string raises.
 - Unreadable data **warns and adds nothing** (a `SwiftMapWarning` or `EmptyLayerWarning`),
   so a chain of `add_*` calls never loses earlier layers. Always surface warnings to the
   user instead of assuming a layer exists. Rows with missing coordinates are dropped with
@@ -168,8 +169,10 @@ m.add_markers(df,
 m.add_polygon(zones, name="Zones", label="zone_id")   # permanent text chip per feature
 ```
 
-Popups and tooltips list every property by default. `popup=False, tooltip=False` turns
-them off for a layer (do this for decorative layers such as route lines).
+Popups and tooltips are on for every layer and list every property by default.
+`popup=False, tooltip=False` turns them off (do this for decorative layers such as route
+lines). Passing `popup_fields`/`popup_template` (or the `tooltip_` versions) turns them
+back on, so do not combine the two.
 
 Values from data are HTML-escaped (and `href`/`src` URL-checked); only your template is
 markup. Labels are DOM elements: fine for sites and zones, warns past 1,000 features.
@@ -276,8 +279,12 @@ html = m.to_html()
 
 - The file needs no server and no Python. Basemap tiles are the only thing it fetches,
   from the basemap's tile server.
-- For an exact opening view, build with `Map(center=[lat, lon], zoom=<int>)`. With
-  neither, the file opens fitted to its data.
+- The file opens on the **last view you stated**: `Map(center=[lat, lon], zoom=...)`,
+  a later `m.fit_bounds(...)`, or assigning `m.center` / `m.zoom` before `save()`.
+  Assigning only `m.zoom` after a fit keeps the fit's centre. With no stated view, the
+  file opens fitted to its data.
+- `m.center`/`m.zoom` do not change when you call `fit_bounds` until a browser reports
+  back. To confirm a fit from Python, read `m.fit_bounds_request`.
 - Interaction stays in the page unless you pass `bridge=True`, which posts clicks, draws
   and view changes to the embedding window (see swiftmap-hosts).
 

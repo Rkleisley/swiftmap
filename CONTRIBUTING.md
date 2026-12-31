@@ -66,6 +66,13 @@ geometry only for bounds (`layers/_linepath.py`), rounded to 1e-6 so the goldens
 the config is what switches a point from glify's disc to the outlined shader
 (`src/pointring.js`), so putting Leaflet's defaults back on it would restyle every map.
 
+**Assigning `center` or `zoom` in Python clears `fit_bounds_request`.** The frontend applies
+the request over center and zoom whenever a view opens, saved files included, so a request
+left standing beat a view stated after it. The hook sits in the traits' `__set__`, not in an
+observer: observers are held inside `batch()`, which loses the order against `fit_bounds()`,
+and they skip an assignment that repeats the current value. The browser's write-backs keep
+the request, since the echo of a fit is not a new statement.
+
 **`swiftmap/static/` is a committed build artifact**, so `pip install` never needs Node. See
 the rebuild warning below.
 

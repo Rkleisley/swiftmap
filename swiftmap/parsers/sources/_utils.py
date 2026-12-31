@@ -2,6 +2,7 @@ import re
 import warnings
 import numpy as np
 from typing import Optional, List, Any, Iterable, Sequence, Tuple
+from ..._warnings import SwiftMapWarning
 
 FLOAT_REGEX = re.compile(r'[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?')
 
@@ -377,5 +378,5 @@ def warn_h3_missing(context: str) -> None:
     warnings.warn(
         f"[SwiftMap] {context} looks like H3 cell ids, but the h3 package is not "
         f"installed, so the cells cannot become polygons. pip install h3",
-        stacklevel=4,
+        category=SwiftMapWarning, stacklevel=4,
     )

@@ -544,7 +544,9 @@ across five million points repaints in milliseconds, not seconds.
 
 ## Popups & Tooltips
 
-By default every property is listed as `name: value`. Narrow the list with `*_fields`, and give
+Popups (on click) and tooltips (on hover) are on by default for every layer, lines and
+polygons included, and list every property as `name: value`. Turn them off with
+`popup=False, tooltip=False`. Narrow the list with `*_fields`, and give
 columns readable labels with `*_names`:
 
 ```python
@@ -670,8 +672,8 @@ The export is one self-contained HTML file with the map's whole state baked in â
 configs, every coordinate/time/style buffer (base64, so expect roughly 4/3 of their
 binary size), the widget bundle and its CSS. Hand the file to anyone: it opens from disk
 or a static file host with no Python, no kernel, no server. The sidebar and time playback
-work fully client-side, and the automatic fit rides along so the file opens framed on its
-data. It is genuinely self-contained: Leaflet, glify and Geoman are inside the file too,
+work fully client-side, and the view rides along: the file opens framed on its data, or on
+the last view you stated with `fit_bounds()` or `m.center` / `m.zoom`. It is genuinely self-contained: Leaflet, glify and Geoman are inside the file too,
 so it opens on a machine that has never had a network.
 
 `to_html()` returns the same document as a string, which is also the Streamlit story:

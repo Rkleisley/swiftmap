@@ -22,7 +22,7 @@ data you have; reach for column arguments only when detection cannot know.
 | WKT string | `m.add_polygon("POLYGON ((-5.4 36.0, -5.3 36.0, -5.3 36.1, -5.4 36.0))")` |
 | shapely geometry, geostructures shape / FeatureCollection / Track | straight in |
 | H3 cell id or list of ids | drawn as hexagons (needs `h3`) |
-| dict of columns | `{"lat": [...], "lon": [...], "site": [...]}` works like a table |
+| dict of columns | `{"lat": [...], "lon": [...], "site": [...]}` works like a table. A single value repeats for every row; columns of unequal length warn |
 | list of coordinate pairs | axis order guessed, or set with `coord_order=` |
 
 None of pandas, polars, geopandas, shapely, geostructures, h3 is a dependency: swiftmap
@@ -31,7 +31,7 @@ parses whatever is installed. Never convert a polars frame to pandas just for sw
 ## Points
 
 ```python
-m.add_circle_markers(df)                                     # lat/lon, latitude/longitude, lng, x/y
+m.add_circle_markers(df)                                     # lat/lon, latitude/longitude, lng/long, x/y
 m.add_circle_markers(df, lat_col="Y_WGS84", lon_col="X_WGS84")
 m.add_circle_markers([[36.0, -5.3], [36.1, -5.2]])           # lat-first guessed
 m.add_circle_markers([[-5.3, 36.0], [-5.2, 36.1]], coord_order="lon_lat")
@@ -146,8 +146,9 @@ plot the result as polygons.
 
 ## When a layer does not appear
 
-1. Read the warnings: `EmptyLayerWarning` means no geometry of that kind was found;
-   `SwiftMapWarning` names the unreadable input or the misspelled option.
+1. Read the warnings: `EmptyLayerWarning` means no geometry of that kind was found, and
+   lists the columns it saw, so you can pass `lat_col=`/`lon_col=`; `SwiftMapWarning`
+   names the unreadable input or the misspelled option.
 2. Check axis order: GeoJSON/WKT are lon/lat; raw lists may need `coord_order=`.
 3. Check the method matches the geometry: `add_line` on a point table with no
    `line_id_col` draws one line; `add_markers` on polygons finds no points.

@@ -88,16 +88,22 @@ provider that needs an API key, warns and adds nothing.
 
 ## Symptom: the saved HTML file opens at the wrong view
 
-`m.save()` / `m.to_html()` writes the map's state. For a file that must open on an exact
-view, state that view when you build the map:
+`m.save()` / `m.to_html()` writes the map's state, and the file opens on the **last view
+you stated**. Any of these works; the latest one wins:
 
 ```python
-m = Map(center=[20.0, 0.0], zoom=2)     # zoom is a whole number
+m = Map(center=[20.0, 0.0], zoom=2)           # at construction
+m.fit_bounds(m.bounds_of("Sites"))            # or frame the data later
+m.center = [20.0, 0.0]; m.zoom = 3            # or assign before saving
 m.save("map.html")
 ```
 
-A `Map()` with no `center`/`zoom` opens fitted to its data, which is usually what you
-want. Then open the file and look, or screenshot it (see "Look at the result").
+- Assigning only `m.zoom` after a fit keeps the fit's centre.
+- `m.center`/`m.zoom` do not reflect a `fit_bounds` until a browser reports back, so
+  printing them right after a fit shows the old view. Check `m.fit_bounds_request`.
+- With no stated view the file opens fitted to its data, which is usually right.
+
+Then open the file and look, or screenshot it (see "Look at the result").
 
 ## Symptom: popups or tooltips appear that you did not ask for
 
@@ -108,6 +114,9 @@ narrow them:
 m.add_line(routes, name="Routes", popup=False, tooltip=False)
 m.add_line(routes, name="Routes", popup_fields=["route"], tooltip_fields=["route"])
 ```
+
+Do not pass `popup=False` together with `popup_fields`/`popup_template`: the fields or
+template turn the popup back on.
 
 Properties come from the data's columns (or `properties=`). Drop columns you never want
 shown before adding.

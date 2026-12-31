@@ -2,10 +2,22 @@ import numpy as np
 from typing import Optional, List, Dict, Any, Tuple
 from ._utils import _ensure_closed_ring, PolygonGeom, LineGeom
 
+GEOJSON_TYPES = frozenset({
+    "FeatureCollection", "Feature", "GeometryCollection", "Point", "MultiPoint",
+    "LineString", "MultiLineString", "Polygon", "MultiPolygon",
+})
+
+
 def is_geojson(data: Any) -> bool:
-    if isinstance(data, dict) and "type" in data:
-        return True
-    return False
+    """
+    A dict whose `type` is one of GeoJSON's own names. The key alone is not enough: a
+    dict of columns with a column called "type" (vessel type, site type) is a table, and
+    claiming it here made its coordinates vanish.
+    """
+    if not isinstance(data, dict):
+        return False
+    kind = data.get("type")
+    return isinstance(kind, str) and kind in GEOJSON_TYPES
 
 
 def parse_geojson_points(data: Any, lat_col: Optional[str] = None, lon_col: Optional[str] = None, **kwargs) -> Tuple:

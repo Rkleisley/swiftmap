@@ -71,6 +71,11 @@ def fit_bounds(self, bounds: Optional[List[List[float]]], zoom_offset: int = 0,
     Fitting the same bounds twice moves the map twice, since the user may have panned
     away in between, so repeat calls are deliberately not suppressed.
 
+    The fit is saved with the map: `save()` / `to_html()` files and views opened later
+    start on it. `m.center` and `m.zoom` do not change until a browser reports back, so
+    read `m.fit_bounds_request`, not those two, to check it. The last view stated wins:
+    assigning `m.center` or `m.zoom` afterwards replaces the fit.
+
     Examples
     --------
     >>> m.fit_bounds([[36.0, -5.4], [36.2, -5.2]])
@@ -78,8 +83,10 @@ def fit_bounds(self, bounds: Optional[List[List[float]]], zoom_offset: int = 0,
     """
     if not bounds:
         return self
-    # An explicit fit is a view choice, so the data stops steering the viewport.
+    # An explicit fit is a view choice, so the data stops steering the viewport -- and
+    # it supersedes any center stated before it.
     self._auto_fit_armed = False
+    self._center_known = False
     return self._request_fit(bounds, zoom_offset=zoom_offset,
                              max_zoom=max_zoom, padding=padding)
 
@@ -98,8 +105,35 @@ def _request_fit(self, bounds: List[List[float]], zoom_offset: int = 0,
     return self
 
 
-def _disarm_auto_fit(self, change: Any = None) -> None:
+def _view_stated(self, name: str) -> None:
+    """
+    Runs on every Python assignment to `center` or `zoom` (see map._StatedView): the last view
+    stated wins.
+
+    The frontend applies fit_bounds_request when a view opens, over center and zoom, so
+    a request left standing after `m.center = ...` made a saved file (or a second view)
+    open on the old fit. The browser's own write-backs keep the request (_view_changed):
+    the echo of a fit is not a new statement, and the bounds frame better than one
+    screen's zoom.
+    """
     self._auto_fit_armed = False
+    bounds = (self.fit_bounds_request or {}).get("bounds")
+    if bounds:
+        if name == "zoom" and not self._center_known:
+            # Only the zoom was stated: stay on what the fit was showing instead of
+            # jumping to the fallback center.
+            (s, w), (n, e) = bounds
+            self.center = [(s + n) / 2, (w + e) / 2]
+        self.fit_bounds_request = {}
+    if name == "center":
+        self._center_known = True
+
+
+def _view_changed(self, change: Any) -> None:
+    """The observer beside _view_stated: any change of view, the browser's included."""
+    self._auto_fit_armed = False
+    if change["name"] == "center" and "center" in self._property_lock:
+        self._center_known = True       # the browser reported where it really is
 
 
 def _auto_fit_extend(self, config: Any) -> None:
