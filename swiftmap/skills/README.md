@@ -11,10 +11,11 @@ have installed. The copy in your installed package always matches your installed
 
 | Skill | Teaches |
 | --- | --- |
-| [`swiftmap`](swiftmap/SKILL.md) | The core authoring API: layers, styling, sidebar, legend, popups, select/hide/highlight, clicks, drawing, time, basemaps, export. Start here. |
+| [`swiftmap`](swiftmap/SKILL.md) | The core authoring API: layers, styling, sidebar, legend, popups, select/hide/highlight, clicks, drawing, time, basemaps, export. Start here. Includes copy-paste [recipes](swiftmap/references/recipes.md). |
 | [`swiftmap-data`](swiftmap-data/SKILL.md) | Every input shape: pandas, polars, GeoPandas, GeoJSON, WKT, H3/geohash, coordinate lists, long tables, MVT, WFS, rasters, hexbin. |
 | [`swiftmap-hosts`](swiftmap-hosts/SKILL.md) | Jupyter, Shiny, Streamlit, React (`swiftmap-core`), static HTML, custom hosts. |
 | [`swiftmap-performance`](swiftmap-performance/SKILL.md) | Millions of points, packed layers, batching, live feeds, what does not scale. |
+| [`swiftmap-troubleshooting`](swiftmap-troubleshooting/SKILL.md) | What to check, in order, when a map looks wrong: CRS, axis order, missing layers, basemaps, saved views, popups, and how to screenshot a map. |
 
 ## Install
 

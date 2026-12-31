@@ -717,9 +717,9 @@ Full parameter documentation lives in each method's docstring
 
 swiftmap ships its own skills for AI coding agents: Claude Code, Codex, Cursor, GitHub
 Copilot, Gemini CLI, and anything else that reads `SKILL.md` folders. They teach an agent
-the authoring API, every input format, each host (Jupyter, Shiny, Streamlit, React), and
-how to stay fast at scale, and every code block in them runs against the release they
-ship with.
+the authoring API, every input format, each host (Jupyter, Shiny, Streamlit, React),
+how to stay fast at scale, and how to debug a map that looks wrong. Every code block in
+them runs against the release they ship with.
 
 ```bash
 python -m swiftmap.skills install            # ~/.claude/skills; --project, --agent codex|cursor|..., --dir PATH

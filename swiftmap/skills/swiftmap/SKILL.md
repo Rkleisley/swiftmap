@@ -17,6 +17,9 @@ This skill is the official, free guide from the swiftmap project. It ships insid
   H3/geohash, lists), column detection, long-format lines, MVT/WFS, imagery.
 - **swiftmap-hosts**: Jupyter, Shiny, Streamlit, React (`swiftmap-core`), static export.
 - **swiftmap-performance**: big data, live feeds, and what keeps a map fast.
+- **swiftmap-troubleshooting**: when the map looks wrong. Use it before guessing.
+
+Complete, copy-paste scripts for common jobs: [references/recipes.md](references/recipes.md).
 
 Exact signatures for every public method: [references/api.md](references/api.md).
 When something is unclear, `help(Map.add_markers)` (or any method) has the full docstring.
@@ -32,6 +35,16 @@ pip install swiftmap[imagery]     # add_imagery (rasterio)
 pandas, polars, geopandas, shapely, geostructures and h3 are all supported and none is
 required. Never tell a user to install Node: the JS bundle ships in the wheel and nothing
 is fetched from a CDN when a map is viewed (it works air-gapped).
+
+## Ground rules (read these first)
+
+1. Build in this order: `Map(...)` -> `add_*` data layers -> `configure_*` controls ->
+   display or `save()`. Do not reach into `m.layers` or traits to build a map.
+2. Read every warning. swiftmap never raises for bad data; it warns and adds nothing.
+3. One dataset, one `add_*` call, one `name`. Do not loop over rows calling `add_*`.
+4. Give coordinates in latitude/longitude degrees. Do not swap GeoJSON or WKT, which are
+   lon/lat by specification and read that way.
+5. Before you say a map is done, run the checklist at the end of this file.
 
 ## The shape of every map
 
@@ -65,7 +78,16 @@ Rules that hold everywhere:
   user instead of assuming a layer exists. Rows with missing coordinates are dropped with
   a warning. Exception: an explicit `lat_col=`/`lon_col=` naming a column that does not
   exist raises `KeyError`.
-- Default basemaps ("Open Street Map", "World Gray Canvas") are added automatically.
+- Default basemaps are added automatically for the map's CRS (on a standard install:
+  "Open Street Map" on, "World Gray Canvas" off, for EPSG:3857).
+
+## The CRS
+
+`Map(crs="EPSG:3857")` (Web Mercator) is the default and matches almost every tile
+basemap. `Map(crs="EPSG:4326")` is for basemaps served in plain lat/lon (some WMS
+services). Data is given in lat/lon degrees either way. A deployment can change the
+defaults, so when positions look off, `print(m.crs)` first, and state `crs=` explicitly
+in anything you hand over. The CRS is fixed at construction.
 
 ## Choosing a method
 
@@ -100,10 +122,17 @@ m.configure_layers_control(collapsed=True, position="top-right")
 
 ## Styling
 
-Shared keywords on every `add_*`: `color`, `fill_color`, `fill_opacity`, `weight`,
-`opacity`, `radius` (camelCase `fillColor` also works). Polygons fill with `fill_color`,
-defaulting to `color`. Point layers take alpha from the colour (`"#rrggbbaa"`/`rgba()`),
-not from `opacity`.
+Style keywords: `color`, `fill_color`, `fill_opacity`, `weight`, `opacity`, `radius`
+(camelCase `fillColor` also works). Not every geometry draws every one:
+
+- **Lines**: `color`, `weight`, `opacity`, `dash`.
+- **Polygons**: fill from `fill_color` (defaults to `color`) and `fill_opacity`; border
+  from `color`, `weight`, `opacity`.
+- **Points** (`add_circle_markers`, `add_markers`): `color` and `radius`. Transparency
+  goes in the colour itself (`"#3388ff80"` or `"rgba(51,136,255,0.5)"`), not in
+  `opacity`/`fill_opacity`. Check `help(Map.add_circle_markers)` for the fill and outline
+  options your installed version draws; options it ignores produce a "does not apply"
+  warning that says what to write instead.
 
 Data-driven colour and size (prefer these over computing hex codes yourself):
 
@@ -138,6 +167,9 @@ m.add_markers(df,
     popup_max_width=800)
 m.add_polygon(zones, name="Zones", label="zone_id")   # permanent text chip per feature
 ```
+
+Popups and tooltips list every property by default. `popup=False, tooltip=False` turns
+them off for a layer (do this for decorative layers such as route lines).
 
 Values from data are HTML-escaped (and `href`/`src` URL-checked); only your template is
 markup. Labels are DOM elements: fine for sites and zones, warns past 1,000 features.
@@ -224,15 +256,30 @@ m.list_basemaps("dark")                              # search names
 ```
 
 Unknown names warn and add nothing; key-requiring providers warn with the keyword they
-expect (`apiKey=`, `accessToken=`). Basemaps default to hidden (`visible=False`) and live
-in the radio-style "Basemaps" folder.
+expect (`apiKey=`, `accessToken=`).
+
+Basemaps live in the radio-style "Basemaps" folder: one visible at a time, and a default
+is already on. To make the one you added the one that shows, select it, then confirm:
+
+```python
+m.add_basemap("Esri.WorldImagery")
+m.select("Esri.WorldImagery", scope="Basemaps")
+print([(b.name, b.visible) for b in m.find_layers(group="Basemaps")])
+```
 
 ## Sharing
 
 ```python
-m.save("map.html")        # one self-contained file: data, JS, CSS; opens offline
+m.save("map.html")        # one self-contained file: data, JS, CSS
 html = m.to_html()
 ```
+
+- The file needs no server and no Python. Basemap tiles are the only thing it fetches,
+  from the basemap's tile server.
+- For an exact opening view, build with `Map(center=[lat, lon], zoom=<int>)`. With
+  neither, the file opens fitted to its data.
+- Interaction stays in the page unless you pass `bridge=True`, which posts clicks, draws
+  and view changes to the embedding window (see swiftmap-hosts).
 
 ## Common mistakes to avoid
 
@@ -246,3 +293,25 @@ html = m.to_html()
 7. Passing GeoJSON/WKT in lat/lon order: those formats are lon/lat by spec and swiftmap
    reads them that way. Only raw coordinate lists use `coord_order=`.
 8. Ignoring warnings: swiftmap reports problems as warnings, not exceptions.
+9. Assuming the CRS or the visible basemap: print `m.crs` and the Basemaps folder.
+10. Blaming the browser for misplaced features before checking CRS, axis order and data
+    (swiftmap-troubleshooting has the order).
+
+## Before you say the map is done
+
+Run these and read the output. Fix anything unexpected before handing over.
+
+```python
+print(m.crs)                                            # the CRS you meant?
+for layer in m.find_layers():                           # every layer you added, visible?
+    print(layer.name, layer.type, layer.layer_group, layer.visible)
+print(m.bounds_of(exclude_types=["basemap"]))           # [[lat_min, lon_min], [lat_max, lon_max]]
+print([(b.name, b.visible) for b in m.find_layers(group="Basemaps")])
+```
+
+- Exactly one basemap visible, and it is the one you meant.
+- The bounds are where the data should be (latitude first). Swapped or near (0, 0)
+  means an axis-order or data problem: see swiftmap-troubleshooting.
+- No warnings were left unread.
+- If you can, save and screenshot the map (swiftmap-troubleshooting, "Look at the
+  result") and look at it.

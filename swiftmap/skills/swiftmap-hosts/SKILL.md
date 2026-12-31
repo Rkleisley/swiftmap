@@ -146,6 +146,10 @@ events = st_swiftmap(m, key="map")
   `draw_seq`, `center`, `zoom`, `time_current`, `layer_visibility`.
 - Do not mutate a `@st.cache_resource` map per user: every session shares it.
 - Static, no-interaction embed: `st.components.v1.html(m.to_html(), height=600)`.
+- `st_swiftmap_html(m, key="map")` (same module) returns the same dict through the
+  static export in an iframe. Use it where the bundled component is unavailable, or to
+  show exactly the page `m.save()` writes. Pans do not rerun the script unless
+  `rerun_on_view=True`.
 
 ## React (npm `swiftmap-core`)
 
@@ -214,8 +218,21 @@ m.save("map.html", title="Survey")      # or html = m.to_html()
 ```
 
 One self-contained file: layer configs, base64 buffers (~4/3 of binary size), the JS
-bundle, CSS, legend, drawings, time slider. Opens from disk with no server or network.
-Interaction stays in the page; nothing syncs back.
+bundle, CSS, legend, drawings, time slider. Opens from disk with no server; basemap
+tiles are its only network fetch. For an exact opening view build with
+`Map(center=[lat, lon], zoom=<int>)`.
+
+Interaction stays in the page unless you ask for the bridge:
+
+```python
+html = m.to_html(bridge=True)                     # posts to window.parent
+html = m.to_html(bridge={"target": "top", "origin": "https://app.example", "id": "map1"})
+```
+
+Every click, draw, pan, slider move and sidebar toggle is then posted as
+`{"type": "swiftmap:events", "version": 1, "id": ..., "events": {...}}`, with the same
+event keys `st_swiftmap` returns. Name `origin` in production so only your page gets
+the events.
 
 ## Custom hosts (any other framework)
 
