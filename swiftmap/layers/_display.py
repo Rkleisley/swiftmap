@@ -1,5 +1,6 @@
 import warnings
 from typing import Any, Dict, Optional
+from .._warnings import SwiftMapWarning
 
 # Popup/tooltip display options forwarded to the frontend as layer metadata.
 DISPLAY_KEYS = (
@@ -45,7 +46,7 @@ def extract_display_config(kwargs: Dict[str, Any], layer_name: Optional[str] = N
         warnings.warn(
             f"[SwiftMap] Layer {layer_name or '<unnamed>'} did not have matching fields and "
             f"names for popups or tooltips ({detail}). Defaulting to column names.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
         config.pop(f"{kind}_names")
 

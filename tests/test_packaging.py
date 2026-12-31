@@ -132,3 +132,15 @@ def test_every_package_data_dir_has_a_required_asset():
         d = glob.split("*")[0].rstrip("/")
         assert any(rel.startswith(d + "/") for rel in verify.REQUIRED_ASSETS), \
             f"{glob} ships but no file under {d}/ is in verify.REQUIRED_ASSETS"
+
+
+def test_every_warning_carries_swiftmaps_own_category():
+    """filterwarnings(category=SwiftMapWarning) is documented to catch them all."""
+    import ast
+    plain = []
+    for path in sorted((REPO / "swiftmap").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (isinstance(node, ast.Call) and ast.unparse(node.func) == "warnings.warn"
+                    and len(node.args) < 2 and "category" not in [k.arg for k in node.keywords]):
+                plain.append(f"{path.name}:{node.lineno}")
+    assert plain == []

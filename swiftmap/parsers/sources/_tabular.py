@@ -2,6 +2,7 @@ import re
 import warnings
 import numpy as np
 from typing import Any, Dict, List, Optional, Tuple
+from ..._warnings import SwiftMapWarning
 from ._utils import (
     find_column_or_key,
     _parse_coord_string,
@@ -63,7 +64,7 @@ def normalize_columns(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         warnings.warn(
             f"[SwiftMap] The columns of the supplied dict have different lengths "
             f"({detail}), so its rows cannot be lined up. Nothing was parsed.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
         return None
     n = next(iter(lengths.values()), 1)
@@ -185,7 +186,7 @@ def parse_tabular_polygons_by_geohash_column(
                 f"geohash_base, and its values are not H3 cell ids (which "
                 f"need no base). A Niemeyer hash cannot state its own base -- "
                 f"pass geohash_base=16, 32 or 64. The column was left as data.",
-                stacklevel=4,
+                category=SwiftMapWarning, stacklevel=4,
             )
             return None
         hinted = find_column_or_key(cols, GEOHASH_COL_CANDIDATES)
@@ -196,7 +197,7 @@ def parse_tabular_polygons_by_geohash_column(
                 f"[SwiftMap] Column {hinted!r} looks like Niemeyer geohashes, "
                 f"but the base cannot be read from the strings themselves -- "
                 f"pass geohash_base=16, 32 or 64 to draw them.",
-                stacklevel=4,
+                category=SwiftMapWarning, stacklevel=4,
             )
         return None
 
@@ -204,14 +205,14 @@ def parse_tabular_polygons_by_geohash_column(
         warnings.warn(
             f"[SwiftMap] geohash_base must be one of {BASES}, got "
             f"{geohash_base!r}. Nothing was parsed.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
         return None
     if geohash_col is not None and geohash_col not in cols:
         warnings.warn(
             f"[SwiftMap] geohash_col={geohash_col!r} is not a column of the "
             f"supplied data. Nothing was parsed.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
         return None
     column = geohash_col or find_column_or_key(cols, GEOHASH_COL_CANDIDATES)
@@ -220,7 +221,7 @@ def parse_tabular_polygons_by_geohash_column(
             f"[SwiftMap] geohash_base was given but no geohash column was "
             f"found (looked for {', '.join(GEOHASH_COL_CANDIDATES)}); point "
             f"at one with geohash_col=. Nothing was parsed.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
         return None
 
@@ -247,14 +248,14 @@ def parse_tabular_polygons_by_geohash_column(
         warnings.warn(
             f"[SwiftMap] Skipped {skipped} of {total} row(s) whose {column!r} "
             f"value holds no valid base-{geohash_base} geohash.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
     if bad_cells:
         warnings.warn(
             f"[SwiftMap] Dropped {bad_cells} value(s) in {column!r} that are "
             f"not valid base-{geohash_base} geohashes; the rows kept their "
             f"remaining cells.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
     props = {c: [p.get(c) for p in props_list] for c in cols} if props_list else {}
     return polygons, props
@@ -364,13 +365,13 @@ def parse_tabular_polygons_by_h3_column(
         warnings.warn(
             f"[SwiftMap] Skipped {skipped} of {total} row(s) whose {column!r} value "
             f"holds no valid H3 cell.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
     if bad_cells:
         warnings.warn(
             f"[SwiftMap] Dropped {bad_cells} value(s) in {column!r} that are not "
             f"valid H3 cells; the rows kept their remaining cells.",
-            stacklevel=4,
+            category=SwiftMapWarning, stacklevel=4,
         )
     props = {c: [p.get(c) for p in props_list] for c in cols} if props_list else {}
     return polygons, props
@@ -564,13 +565,13 @@ def _points_from_cells(data: Any, cols: List[str], column: str, center,
         warnings.warn(
             f"[SwiftMap] Skipped {skipped} of {total} row(s) whose {column!r} "
             f"value holds no valid {kind}.",
-            stacklevel=5,
+            category=SwiftMapWarning, stacklevel=5,
         )
     if bad_cells:
         warnings.warn(
             f"[SwiftMap] Dropped {bad_cells} value(s) in {column!r} that are "
             f"not valid {kind}s; the rows kept their remaining cells.",
-            stacklevel=5,
+            category=SwiftMapWarning, stacklevel=5,
         )
     props = {c: [p.get(c) for p in props_list] for c in cols} if props_list else {}
     return (np.array(lats, dtype=np.float64),
@@ -609,21 +610,21 @@ def parse_tabular_points_by_hash_column(
             f"geohash_base, and its values are not H3 cell ids (which need "
             f"no base). A Niemeyer hash cannot state its own base -- pass "
             f"geohash_base=16, 32 or 64. The column was left as data.",
-            stacklevel=5,
+            category=SwiftMapWarning, stacklevel=5,
         )
         return None
     if geohash_base not in BASES:
         warnings.warn(
             f"[SwiftMap] geohash_base must be one of {BASES}, got "
             f"{geohash_base!r}. Nothing was parsed.",
-            stacklevel=5,
+            category=SwiftMapWarning, stacklevel=5,
         )
         return None
     if geohash_col is not None and geohash_col not in cols:
         warnings.warn(
             f"[SwiftMap] geohash_col={geohash_col!r} is not a column of the "
             f"supplied data. Nothing was parsed.",
-            stacklevel=5,
+            category=SwiftMapWarning, stacklevel=5,
         )
         return None
     column = geohash_col or find_column_or_key(cols, GEOHASH_COL_CANDIDATES)
@@ -632,7 +633,7 @@ def parse_tabular_points_by_hash_column(
             f"[SwiftMap] geohash_base was given but no geohash column was "
             f"found (looked for {', '.join(GEOHASH_COL_CANDIDATES)}); point "
             f"at one with geohash_col=. Nothing was parsed.",
-            stacklevel=5,
+            category=SwiftMapWarning, stacklevel=5,
         )
         return None
 
@@ -703,7 +704,7 @@ def drop_invalid_coordinates(lats: Any, lons: Any, props: Dict[str, List[Any]], 
     warnings.warn(
         f"[SwiftMap] Dropped {dropped} of {len(lats)} point(s) from {label} with missing or "
         f"invalid coordinates.",
-        stacklevel=4,
+        category=SwiftMapWarning, stacklevel=4,
     )
     return lats[valid], lons[valid], {k: [v for v, keep in zip(vals, valid) if keep]
                                       for k, vals in props.items()}
