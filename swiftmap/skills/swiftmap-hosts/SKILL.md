@@ -219,20 +219,52 @@ m.save("map.html", title="Survey")      # or html = m.to_html()
 
 One self-contained file: layer configs, base64 buffers (~4/3 of binary size), the JS
 bundle, CSS, legend, drawings, time slider. Opens from disk with no server; basemap
-tiles are its only network fetch. For an exact opening view build with
-`Map(center=[lat, lon], zoom=<int>)`.
+tiles are its only network fetch. It opens on the last view you stated (`Map(center=,
+zoom=)`, `fit_bounds`, or assigning `m.center`/`m.zoom` before saving).
 
-Interaction stays in the page unless you ask for the bridge:
+### The bridge: talk to an exported map from the page around it
+
+Interaction stays in the page unless you ask for the bridge, which runs both ways:
 
 ```python
 html = m.to_html(bridge=True)                     # posts to window.parent
 html = m.to_html(bridge={"target": "top", "origin": "https://app.example", "id": "map1"})
 ```
 
-Every click, draw, pan, slider move and sidebar toggle is then posted as
-`{"type": "swiftmap:events", "version": 1, "id": ..., "events": {...}}`, with the same
-event keys `st_swiftmap` returns. Name `origin` in production so only your page gets
-the events.
+**Map to page.** Every click, draw, pan, slider move and sidebar toggle is posted as
+`{"type": "swiftmap:events", "version": 1, "id": ..., "events": {...}, "clicked_feature": ...}`.
+`events` has the same keys `st_swiftmap` returns; `clicked_feature` is
+`{layer, name, index, properties}`, or `null` for a click on open map.
+
+**Page to map.** Post a command into the export's iframe:
+
+```js
+const frame = document.querySelector("iframe");      // <iframe srcdoc=...> or src="map.html"
+let ready = false;
+addEventListener("message", (e) => {
+  if (e.source !== frame.contentWindow || e.data.type !== "swiftmap:events") return;
+  ready = true;                                      // map is listening now
+  const f = e.data.clicked_feature;                  // the clicked row, or null
+});
+function selectSites(ids) {
+  if (!ready) return;                                // wait for the first events message
+  frame.contentWindow.postMessage({
+    type: "swiftmap:command", version: 1, command: "select",
+    args: { target: "Sites", where: ids.length ? { id: ids } : null, zoom: true },
+  }, "*");
+}
+```
+
+- Commands: `select`, `highlight`, `hide`, `show`, `set_feature_styles`, `fit_bounds`.
+  `args` uses the Python argument names. An unknown command warns in the browser console.
+- Send nothing until the first `swiftmap:events` message arrives.
+- To clear a selection and zoom back out, send `select` with the target, `zoom: true`
+  and no `where` (as above). An empty `where` list restores the features but leaves the
+  view where it is.
+- Commands are accepted only from the window the bridge posts to, and only from
+  `origin` when you set one. Name `origin` in production.
+- A complete single-file example (table and map, linked both ways) is
+  `examples/html/linked_table.py` in the swiftmap repo.
 
 ## Custom hosts (any other framework)
 

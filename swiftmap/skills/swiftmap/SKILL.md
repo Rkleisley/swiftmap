@@ -313,8 +313,10 @@ html = m.to_html()
   file opens fitted to its data.
 - `m.center`/`m.zoom` do not change when you call `fit_bounds` until a browser reports
   back. To confirm a fit from Python, read `m.fit_bounds_request`.
-- Interaction stays in the page unless you pass `bridge=True`, which posts clicks, draws
-  and view changes to the embedding window (see swiftmap-hosts).
+- Interaction stays in the page unless you pass `bridge=True`. Then the export posts
+  clicks, draws and view changes to the page around it, and accepts `select`,
+  `highlight`, `hide`, `show`, `set_feature_styles` and `fit_bounds` commands back
+  (see swiftmap-hosts).
 
 ## Common mistakes to avoid
 
