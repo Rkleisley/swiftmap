@@ -690,14 +690,29 @@ toggle to the embedding page as
 ```js
 { type: "swiftmap:events", version: 1, id: "", events: {
     clicked_layer_id, selected_index, clicked_latlng, click_seq,
-    drawings, draw_seq, center, zoom, time_current, layer_visibility } }
+    drawings, draw_seq, center, zoom, time_current, layer_visibility },
+  clicked_feature: { layer, name, index, properties } }   // null on open map
 ```
 
-— the same keys `st_swiftmap` returns. It posts to `window.parent` by default;
+— `events` has the same keys `st_swiftmap` returns, and `clicked_feature` is the clicked
+feature's own row. It posts to `window.parent` by default;
 `bridge="top"` posts to `window.top`, and `bridge={"origin": "https://your.app", "id": "map-1"}`
 restricts who receives it and tags several maps apart. The default origin `"*"` lets
 any page that frames the export read the viewer's clicks and drawings; set `origin` to
 your app's origin when that matters.
+
+The page can drive the map back, with the targeting methods you know from Python
+(`select`, `highlight`, `hide`, `show`, `set_feature_styles`, `fit_bounds`) and their
+arguments by name:
+
+```js
+frame.contentWindow.postMessage({ type: "swiftmap:command", version: 1, command: "select",
+    args: { target: "Sites", where: { id: [3, 7] }, zoom: true } }, "*");
+```
+
+Send the first one after the first `swiftmap:events` message, which says the map is up.
+[examples/html/linked_table.py](https://github.com/Rkleisley/swiftmap/blob/main/examples/html/linked_table.py)
+links a table and a map both ways in one file that opens from disk.
 
 ---
 

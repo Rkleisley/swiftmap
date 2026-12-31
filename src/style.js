@@ -35,7 +35,7 @@ export const STYLE_REGISTRY = {
 export const STYLE_KEYS = Object.fromEntries(
     Object.entries(STYLE_REGISTRY).map(([name, spec]) => [name, spec.frontend]));
 
-const ALIASES = {
+const STYLE_ALIASES = {
     fillColor: "fill_color", fillOpacity: "fill_opacity",
     fillcolor: "fill_color", fillopacity: "fill_opacity",
 };
@@ -43,7 +43,7 @@ const ALIASES = {
 // The property auto-detected as per-feature styling. Only this exact name.
 export const STYLE_PROPERTY = "style";
 
-export const canonical = (key) => ALIASES[key] || key;
+export const canonical = (key) => STYLE_ALIASES[key] || key;
 
 // One style value as a dict of canonical options; a bare string is a colour.
 export function normalizeStyle(style) {

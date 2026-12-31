@@ -73,6 +73,15 @@ observer: observers are held inside `batch()`, which loses the order against `fi
 and they skip an assignment that repeats the current value. The browser's write-backs keep
 the request, since the echo of a fit is not a new statement.
 
+**A fit waits for a running zoom, and `zoom_offset` is part of the fit.** Leaflet silently
+drops a view change made while a zoom animates, and during one `getZoom()` still answers
+with the old zoom. So `applyFitRequest` defers to `moveend`, and never follows a
+`fitBounds` with a `setZoom`: the offset landed on the zoom the map was leaving.
+
+**Page commands to an export run through `createMapModel`** (`src/commands.js`), stood over
+the export's own state. That costs the widget bundle about 70 KB, and buys having the
+`select` / `highlight` / `hide` rules in two places, held by the goldens, and not three.
+
 **`swiftmap/static/` is a committed build artifact**, so `pip install` never needs Node. See
 the rebuild warning below.
 

@@ -29,6 +29,8 @@ import { createSwiftMap } from "./core.js";
 export { createHostStub } from "./host.js";
 // The static export decodes its base64 buffers with this (see swiftmap/export.py).
 export { decodeBase64Buffers } from "./transport.js";
+// The inbound half of the export's bridge: a page driving the map.
+export { runMapCommand, applyToHostLayers, clickedFeature } from "./commands.js";
 
 // glify attaches itself to window.L at import when Leaflet is already there
 // (Leaflet's own UMD sets window.L even under a bundler); belt and braces for

@@ -12,6 +12,8 @@ import { loadLibraries } from "./loader.js";
 
 export { createHostStub } from "./host.js";
 export { decodeBase64Buffers } from "./transport.js";
+// The inbound half of the export's bridge: a page driving the map.
+export { runMapCommand, applyToHostLayers, clickedFeature } from "./commands.js";
 
 export default {
     async render({ model, el }) {

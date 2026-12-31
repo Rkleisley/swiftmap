@@ -46,6 +46,12 @@ React — `npm run build`, then serve `react/index.html`:
 | --- | --- |
 | [react/app.jsx](react/app.jsx) | `<SwiftMap>` authored entirely through `createMapModel` — the JS authoring surface held byte-identical to Python's — with callbacks and a live feed |
 
+Plain HTML — `python html/linked_table.py` writes one file that opens from disk, no server:
+
+| Example | What it shows |
+| --- | --- |
+| [html/linked_table.py](html/linked_table.py) | Table ↔ map both ways in a saved file: ticking rows sends the export a `select` command, and a click on the map marks its row through `clicked_feature` |
+
 ## Conventions
 
 - Notebooks are committed with outputs stripped; run them to see the maps.

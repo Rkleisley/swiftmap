@@ -365,6 +365,15 @@ export function createMapModel(options = {}) {
     let counter = 0;
     let fitSeq = 0;
     let autoFitArmed = options.center === undefined && options.zoom === undefined;
+    // Internal (src/commands.js): stand over a state some other Map authored, to run
+    // the targeting verbs on its layers. Not for adding to it -- ids start at 0.
+    if (options.from) {
+        const { coordinate_buffers: held, ...rest } = options.from;
+        Object.assign(state, rest);
+        buffers = held || {};
+        fitSeq = (state.fit_bounds_request || {}).seq || 0;
+        autoFitArmed = false;
+    }
     let autoFitBounds = null;
 
     const nextId = () => `layer_${counter++}`;
@@ -2615,7 +2624,7 @@ export function createMapModel(options = {}) {
 
     // Every map starts from the registry's per-CRS defaults, resolved through
     // addBasemap exactly as Python's Map() resolves them.
-    if (opt(options, "basemaps", "basemaps") !== false) {
+    if (!options.from && opt(options, "basemaps", "basemaps") !== false) {
         const rows = DEFAULT_BASEMAPS[state.crs] || DEFAULT_BASEMAPS["EPSG:3857"];
         // The first default marked visible opens the map, however many are marked.
         const first = rows.findIndex(([, vis]) => vis);

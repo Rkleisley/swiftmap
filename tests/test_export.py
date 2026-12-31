@@ -94,3 +94,9 @@ def test_the_bridge_cannot_close_the_script_tag():
     html = small_map().to_html(bridge={"id": "</script><b>"})
     body = html.split("<script type=\"module\">", 1)[1]
     assert body.count("</script>") == 1
+
+
+def test_the_bridge_takes_commands_only_when_asked_for():
+    plain, bridged = small_map().to_html(), small_map().to_html(bridge=True)
+    assert 'addEventListener("message"' not in plain.rsplit("const url =", 1)[1]
+    assert 'data.type !== "swiftmap:command"' in bridged.rsplit("const url =", 1)[1]

@@ -172,6 +172,7 @@ test/fixtures/static-export.html
 
 # Written by the example notebooks when run (01_quickstart's export step)
 examples/*.html
+examples/html/*.html
 
 # Python distribution builds (npm run wheel)
 pydist/

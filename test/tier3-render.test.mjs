@@ -474,6 +474,97 @@ addEventListener("message", e => {
     }
 });
 
+suite("the linked-table example drives the map from the table and back", async () => {
+    // examples/html/linked_table.py as shipped, opened from DISK: the page posts
+    // swiftmap:command into the export's frame and hears the clicks come back.
+    const { execSync } = await import("node:child_process");
+    const { mkdtemp, rm } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { pathToFileURL } = await import("node:url");
+    const dir = await mkdtemp(join(tmpdir(), "swiftmap-linked-"));
+    const out = join(dir, "linked.html");
+    execSync(`python "${join(ROOT, "examples", "html", "linked_table.py")}" "${out}"`,
+        { cwd: ROOT, stdio: "pipe" });
+    const browser = await chromium.launch({
+        args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-sandbox"],
+    });
+    try {
+        const page = await browser.newPage({ viewport: { width: 1200, height: 700 } });
+        const errors = [];
+        page.on("pageerror", e => errors.push(String(e)));
+        await page.goto(pathToFileURL(out).href);
+        await page.waitForSelector("tbody input:not([disabled])", { timeout: 20000 });
+        const frame = page.frames().find(f => f !== page.mainFrame());
+        await frame.waitForSelector(".leaflet-polygons-pane > canvas", { timeout: 20000 });
+        await page.waitForTimeout(600);
+        const state = () => frame.evaluate(() => ({
+            zoom: window.__model.get("zoom"), center: window.__model.get("center"),
+            bounds: window.__model.get("fit_bounds_request").bounds,
+            filter: window.__model.get("layers").at(-1).feature_filter,
+        }));
+        const opening = await state();
+
+        // Two rows in quick succession: the second fit arrives while the first one's
+        // zoom is still animating, and must win.
+        await page.click("tbody tr:nth-child(3)");
+        await page.click("tbody tr:nth-child(5)");
+        await page.waitForTimeout(1200);
+        const picked = await state();
+        assert.deepEqual(picked.filter,
+            { where: { dwell: ["Dwell 03", "Dwell 05"] }, keep: true });
+        const [[s, w], [n, e]] = picked.bounds;
+        assert.ok(Math.abs(picked.center[0] - (s + n) / 2) < 0.01
+            && Math.abs(picked.center[1] - (w + e) / 2) < 0.01,
+            `the view holds both rows, got ${JSON.stringify(picked)}`);
+
+        // Map -> table: click the north-east corner's dwell, inside its rectangle.
+        const [x, y] = await frame.evaluate(([lat, lng]) => {
+            const { zoom, center } = { zoom: window.__model.get("zoom"),
+                                       center: window.__model.get("center") };
+            const proj = (la, ln) => {
+                const size = 256 * 2 ** zoom, si = Math.sin(la * Math.PI / 180);
+                return [(ln + 180) / 360 * size,
+                        (0.5 - Math.log((1 + si) / (1 - si)) / (4 * Math.PI)) * size];
+            };
+            const r = document.querySelector(".leaflet-container").getBoundingClientRect();
+            const [cx, cy] = proj(...center), [px, py] = proj(lat, lng);
+            return [r.left + r.width / 2 + px - cx, r.top + r.height / 2 + py - cy];
+        }, [n - 0.012, w + 0.018]);
+        const box = await page.locator("iframe").boundingBox();
+        await page.mouse.click(box.x + x, box.y + y);
+        await page.waitForTimeout(600);
+        const marked = await page.locator("tr.clicked").allInnerTexts();
+        assert.equal(marked.length, 1, "the click marks one row");
+        assert.match(marked[0], /Dwell 0[35]/, "and it is one of the two dwells drawn");
+
+        await page.click("button");
+        await page.waitForTimeout(1200);
+        const restored = await state();
+        assert.equal(restored.filter ?? null, null, "Show all draws every dwell again");
+        assert.equal(restored.zoom, opening.zoom, "and zooms back out to them");
+        assert.deepEqual(errors, []);
+    } finally {
+        await browser.close();
+        await rm(dir, { recursive: true, force: true });
+    }
+});
+
+suite("zoom_offset is relative to the zoom the fit chose, not the one it left", async () => {
+    await withPage(async (page) => {
+        const fit = async (seq, zoom_offset) => {
+            await page.evaluate(([seq, zoom_offset]) => window.__model.set("fit_bounds_request",
+                { bounds: [[36.0, -5.31], [36.02, -5.29]], zoom_offset, seq }),
+                [seq, zoom_offset]);
+            await page.waitForTimeout(1000);
+            return page.evaluate(() => window.__model.get("zoom"));
+        };
+        const plain = await fit(101, 0);
+        await page.evaluate(z => window.__model.set("zoom", z), plain - 3);
+        await page.waitForTimeout(1000);
+        assert.equal(await fit(102, -1), plain - 1);
+    });
+});
+
 suite("st_swiftmap_html's listener turns bridge posts into component values", async () => {
     // swiftmap/streamlit/bridge/index.html, driven by a stand-in for Streamlit's
     // parent: it answers componentReady with a render, and records every value.

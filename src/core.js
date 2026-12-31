@@ -1338,15 +1338,27 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
         const bounds = req.bounds;
         if (!bounds || bounds.length === 0) return;
 
+        // Leaflet drops a view change made while a zoom animates, so a second fit
+        // hard on the first -- two table rows ticked in a row -- left the map on the
+        // first. Wait for the animation; the request read then is the newest.
+        if (map._animatingZoom) {
+            map.off("moveend", applyFitRequest);
+            map.once("moveend", applyFitRequest);
+            return;
+        }
+
         const options = {};
         if (req.padding != null) options.padding = [req.padding, req.padding];
         if (req.max_zoom != null) options.maxZoom = req.max_zoom;
-        map.fitBounds(bounds, options);
-
-        // Applied after the fit, since it is relative to whatever zoom the fit chose.
-        if (req.zoom_offset) {
-            map.setZoom(map.getZoom() + req.zoom_offset);
+        if (!req.zoom_offset) {
+            map.fitBounds(bounds, options);
+            return;
         }
+        // The offset is relative to the zoom the fit chooses. One move, not a fit and
+        // then a setZoom: the fit animates, so getZoom() still says where the map WAS,
+        // and the offset landed on that. This is fitBounds' own calculation.
+        const { center, zoom } = map._getBoundsCenterZoom(L.latLngBounds(bounds), options);
+        map.setView(center, Math.min(zoom, map.getMaxZoom()) + req.zoom_offset);
     }
     listen("change:fit_bounds_request", applyFitRequest);
     // A request set before this view attached -- a pre-display fit_bounds() call,
