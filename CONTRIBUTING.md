@@ -226,6 +226,34 @@ environment is the acceptance test; `Map().to_html()` proves the static assets l
 from the installed location. Runtime dependencies are anywidget, traitlets and numpy
 only — pandas/polars/geopandas stay optional and are detected at parse time.
 
+### Releasing
+
+```bash
+npm run release -- patch "What changed"     # or minor, major, or an exact X.Y.Z
+```
+
+That writes the new version everywhere it appears (`package.json`, `package-lock.json`,
+`pyproject.toml` and the demo site's two version stamps), commits `X.Y.Z: What changed`
+and pushes `main`. `.github/workflows/release.yml` then runs the full CI suites, builds
+both packages, tags the commit `vX.Y.Z`, and publishes `swiftmap` to PyPI and
+`swiftmap-core` to npm. Rebuild the demo site first if rendering changed.
+
+**Only a push that changes the version publishes.** The workflow asks both registries
+whether `main`'s version is there, and stops if it is. Published versions can never be
+reused, and `main` takes many pushes a day, so releasing stays a deliberate step.
+
+*   **Tests or the build fail:** nothing was tagged or published. Push a fix; the
+    version is still new, so that push releases it.
+*   **One registry fails after the tag:** use *Re-run failed jobs* on that run. Later
+    pushes won't finish it, because both packages must come from the tagged commit.
+*   **Dry run:** *Actions → Release → Run workflow* tests and builds both packages and
+    never publishes.
+
+No tokens are stored. Both registries use trusted publishing: PyPI and npm each name
+this repository and `release.yml` as the publisher, so renaming that file breaks
+releases until both are updated. `npm run wheel` and `npm run publish:npm` remain for
+building and publishing by hand.
+
 ### Publishing the npm package
 
 ```bash

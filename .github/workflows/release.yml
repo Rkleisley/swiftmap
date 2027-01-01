@@ -1,0 +1,141 @@
+# Publishes swiftmap to PyPI and swiftmap-core to npm when a push to main changes
+# the version (`npm run release -- patch "What changed"`). Every other push stops
+# after the `plan` job. See "Releasing" in CONTRIBUTING.md.
+#
+# No tokens are stored: both registries trust this file by name, so renaming it
+# means updating the trusted publisher on pypi.org and npmjs.com.
+#
+# Run by hand ("Run workflow"), it tests and builds both packages and never publishes.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      pypi: ${{ steps.plan.outputs.pypi }}
+      npm: ${{ steps.plan.outputs.npm }}
+      release: ${{ steps.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        run: node scripts/release.mjs plan
+
+  test:
+    needs: plan
+    if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: npm run build
+      # The wheel carries the committed bundles; they must be what src/ builds.
+      - name: Committed bundles are current
+        run: git diff --exit-code --stat -- swiftmap src
+      - run: pip install build twine
+      - run: python -m build --outdir pydist
+      - run: twine check --strict pydist/*
+      - run: node scripts/stage-npm.mjs
+      - run: mkdir npmdist && npm pack ./npmpkg --pack-destination npmdist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pypi
+          path: pydist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm
+          path: npmdist/
+          if-no-files-found: error
+
+  # Before the first upload, so both packages are pinned to this commit.
+  tag:
+    needs: [plan, test, build]
+    if: github.event_name == 'push' && needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.plan.outputs.version }}
+        run: |
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha 2>/dev/null) || existing=""
+          if [ "$existing" = "$GITHUB_SHA" ]; then
+            echo "$TAG is already on this commit"
+          else
+            # Fails, and so publishes nothing, if the tag is on another commit.
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          fi
+
+  pypi:
+    name: publish to PyPI
+    needs: [plan, tag]
+    if: needs.plan.outputs.pypi == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi
+          path: pydist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: pydist/
+          # A re-run uploads only what the first attempt didn't.
+          skip-existing: true
+
+  npm:
+    name: publish to npm
+    needs: [plan, tag]
+    if: needs.plan.outputs.npm == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      # Trusted publishing needs npm 11.5.1 or later, which Node 24 carries.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm
+          path: npmdist/
+      - name: Publish
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          if [ "$(npm view "swiftmap-core@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "swiftmap-core@$VERSION is already on npm"
+          else
+            npm publish "./npmdist/swiftmap-core-$VERSION.tgz"
+          fi

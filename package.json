@@ -59,6 +59,7 @@
     "test:watch": "node --test --watch",
     "test:unit": "node --test test/tier1-logic.test.mjs test/tier2-sidebar.test.mjs",
     "stage:npm": "node scripts/stage-npm.mjs",
+    "release": "node scripts/release.mjs",
     "publish:npm": "node build.mjs && node scripts/stage-npm.mjs && npm publish ./npmpkg"
   },
   "devDependencies": {
