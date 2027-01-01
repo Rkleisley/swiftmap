@@ -31,6 +31,8 @@ m.drawings = [{"type": "Feature", "properties": {"draw_id": "draw_1"},
                "geometry": {"type": "Polygon",
                             "coordinates": [[[-3.72, 40.02], [-3.68, 40.02],
                                              [-3.68, 40.05], [-3.72, 40.05],
-                                             [-3.72, 40.02]]]}}]
+                                             [-3.72, 40.02]]]}},
+              {"type": "Feature", "properties": {"draw_id": "draw_2"},
+               "geometry": {"type": "Point", "coordinates": [-3.70, 40.08]}}]
 
 m.save(sys.argv[1] if len(sys.argv) > 1 else "swiftmap-demo.html")

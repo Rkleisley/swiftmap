@@ -13,6 +13,7 @@ import { parsePeriod, generateTicks, collectTimeExtent, hasTimeLayers,
          collectDurationsMs, POSITIONS, timesFor, windowFor, featureInWindow,
          effectiveDuration, nearestTickIndex } from "./timecontrol.js";
 import { gpuTimeAvailable, vectorGpuAvailable, LAYER_SLOTS } from "./gputime.js";
+import { drawPinIcon } from "./drawicon.js";
 import { isLayerEffectiveVisible, collectWebglLayers, collectPointLayersAll,
          applySwiftmapPatch, bufferSerial } from "./patch.js";
 
@@ -1131,8 +1132,10 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
                 layer = L.circle([lat, lng], { radius: props.radius || 100,
                                                pane: "swiftmapDrawPane" });
             } else {
-                layer = L.geoJSON(feature, { pane: "swiftmapDrawPane" })
-                    .getLayers()[0];
+                layer = L.geoJSON(feature, {
+                    pane: "swiftmapDrawPane",
+                    pointToLayer: (_, latlng) => L.marker(latlng, { icon: drawPinIcon() }),
+                }).getLayers()[0];
             }
             if (!layer) continue;
             layer._swiftmapDrawId = props.draw_id || `draw_${++drawIdCounter}`;
@@ -1149,6 +1152,7 @@ export async function createSwiftMap({ host, el, leaflet = null }) {
             map.pm.setGlobalOptions({
                 panes: { layerPane: "swiftmapDrawPane",
                          vertexPane: "markerPane", markerPane: "markerPane" },
+                markerStyle: { draggable: true, icon: drawPinIcon() },
             });
             drawingsGroup = L.featureGroup().addTo(map);
             rehydrateDrawings();

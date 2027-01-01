@@ -802,6 +802,76 @@ suite("drawing a rectangle lands in the drawings trait", async () => {
     });
 });
 
+suite("a drawn marker shows its pin offline, in every host", async () => {
+    // The bundles inline Leaflet's images, which breaks its lookup of the default
+    // icon: the pin was requested from beside the page and showed as a broken image.
+    // Both ways a marker arrives are checked -- restored from `drawings`, and placed
+    // with the tool -- in the widget, a saved file, and the Streamlit frontend.
+    const { execSync } = await import("node:child_process");
+    const { unlink } = await import("node:fs/promises");
+    const python = (script, arg = "") => execSync(
+        `python "${join(ROOT, "scripts", script)}" ${arg}`,
+        { cwd: ROOT, stdio: "pipe", maxBuffer: 64 * 1024 * 1024 }).toString();
+    const pin = ([lng, lat]) => ({ type: "Feature", properties: { draw_id: "draw_9" },
+                                   geometry: { type: "Point", coordinates: [lng, lat] } });
+
+    // `frame` is the document holding the map; `offset` is where it sits on the page.
+    const check = async (host, page, frame, offset = { x: 0, y: 0 }) => {
+        await page.context().setOffline(true);
+        await frame.waitForSelector(".leaflet-pm-icon-marker", { timeout: 20000 });
+        const pins = () => frame.evaluate(() =>
+            [...document.querySelectorAll("img.leaflet-marker-icon, img.leaflet-marker-shadow")]
+                .map(i => ({ src: i.src.slice(0, 40), loaded: i.complete && i.naturalWidth > 0 })));
+        const assertLoaded = async (when, least) => {
+            await page.waitForTimeout(300);
+            const found = await pins();
+            assert.ok(found.length >= least, `${host}: ${when}, ${found.length} marker images`);
+            assert.deepEqual(found.filter(i => !i.loaded), [], `${host}: ${when}, every image loads`);
+        };
+        await assertLoaded("a restored marker", 2);
+        const before = (await pins()).length;
+        await frame.click(".leaflet-pm-icon-marker");
+        const box = await frame.evaluate(() => {
+            const r = document.querySelector(".leaflet-container").getBoundingClientRect();
+            return { x: r.x, y: r.y, width: r.width, height: r.height };
+        });
+        const at = [offset.x + box.x + box.width * 0.35, offset.y + box.y + box.height * 0.25];
+        await page.mouse.move(...at);
+        await page.mouse.click(...at);
+        await assertLoaded("a placed marker", before + 2);
+    };
+
+    await withPage(async (page, errors) => {
+        await page.evaluate(d => {
+            window.__model.set("drawings", [d]);
+            window.__model.set("show_draw", true);
+        }, pin([-5.27, 36.07]));
+        await check("widget", page, page.mainFrame());
+        assert.deepEqual(errors, [], "widget: no errors");
+    });
+
+    const out = join(ROOT, "test", "fixtures", "static-export-pin.html");
+    python("export_demo.py", `"${out}"`);
+    try {
+        await withPage(async (page, errors) => {
+            await check("export", page, page.mainFrame());
+            assert.deepEqual(errors, [], "export: no errors");
+        }, "static-export-pin.html");
+    } finally {
+        await unlink(out).catch(() => {});
+    }
+
+    const args = JSON.parse(python("streamlit_demo_args.py"));
+    await withPage(async (page, errors) => {
+        const frame = page.frames().find(f => f.url().includes("/swiftmap/streamlit/frontend/"));
+        const site = args.state.center;
+        await page.evaluate(a => window.__render(a), { ...args, state: { ...args.state,
+            show_draw: true, drawings: [pin([site[1], site[0]])] } });
+        await check("streamlit", page, frame, await page.locator("#component").boundingBox());
+        assert.deepEqual(errors, [], "streamlit: no errors");
+    }, "streamlit-host.html", "#component");
+});
+
 suite("the scale bar shows, reads nautical, and moves corners", async () => {
     await withPage(async (page, errors) => {
         const scaleText = () => page.evaluate(() => {
