@@ -62,7 +62,7 @@
     "publish:npm": "node build.mjs && node scripts/stage-npm.mjs && npm publish ./npmpkg"
   },
   "devDependencies": {
-    "@geoman-io/leaflet-geoman-free": "^2.18.3",
+    "@geoman-io/leaflet-geoman-free": "^2.20.10",
     "esbuild": "^0.25.0",
     "jsdom": "^29.1.1",
     "leaflet": "^1.9.4",
@@ -73,7 +73,7 @@
     "streamlit-component-lib": "^2.0.0"
   },
   "peerDependencies": {
-    "@geoman-io/leaflet-geoman-free": "^2.18.3",
+    "@geoman-io/leaflet-geoman-free": "^2.20.10",
     "leaflet": "^1.9.4",
     "leaflet.glify": "^3.3.0",
     "react": ">=18"

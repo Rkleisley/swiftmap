@@ -11,8 +11,8 @@ export const LIBRARY_URLS = {
     leafletCss: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
     leafletJs: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
     glifyJs: "https://unpkg.com/leaflet.glify@3.3.0/dist/glify-browser.js",
-    geomanCss: "https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.3/dist/leaflet-geoman.css",
-    geomanJs: "https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.3/dist/leaflet-geoman.min.js",
+    geomanCss: "https://unpkg.com/@geoman-io/leaflet-geoman-free@2.20.10/dist/leaflet-geoman.css",
+    geomanJs: "https://unpkg.com/@geoman-io/leaflet-geoman-free@2.20.10/dist/leaflet-geoman.min.js",
 };
 
 export async function loadLibraries(urls = LIBRARY_URLS) {
